@@ -16,6 +16,8 @@ Turf booking with **team-split payments**: a booking is confirmed only when enou
 
 Full explanation: [docs/TurfSlot-Complete-Guide.pdf](docs/TurfSlot-Complete-Guide.pdf). Tests: 78, all passing, on real PostgreSQL 16 + Redis 7 via Testcontainers (Docker needed).
 
+**Interview prep:** [docs/TurfSlot-Interview-QA.pdf](docs/TurfSlot-Interview-QA.pdf), 72 questions with answers, from the pitch to concurrency, payments, security, SQL and HR.
+
 ## Run locally
 ```bash
 mvn spring-boot:run                                         # H2 in-memory (no setup)

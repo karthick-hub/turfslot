@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TurfSlot: Interview Questions and Answers</title>
+<style>
+  @page { size: A4; margin: 15mm 15mm 17mm 15mm; }
+  :root { --ink:#1b2430; --muted:#5b6675; --line:#d9dee5; --accent:#0f7b5f; --soft:#e7f4ef; --warn:#a15c00; --warnsoft:#fff4e2; --code:#f4f6f8; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: var(--ink); font-size: 10.3pt; line-height: 1.5; margin: 0; }
+  h1 { font-size: 24pt; margin: 0 0 4px; color: var(--accent); }
+  h2 { font-size: 14.5pt; margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--accent); page-break-after: avoid; }
+  h2.newpage { page-break-before: always; margin-top: 0; }
+  p { margin: 4px 0 7px; }
+  ul, ol { margin: 3px 0 7px; padding-left: 20px; }
+  li { margin: 2px 0; }
+  code { font-family: Consolas, monospace; font-size: 8.9pt; background: var(--code); padding: 0 3px; border-radius: 3px; }
+  pre { font-family: Consolas, monospace; font-size: 8.5pt; background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; white-space: pre-wrap; margin: 5px 0 8px; page-break-inside: avoid; line-height: 1.35; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 9.3pt; }
+  th, td { border: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { background: var(--soft); }
+  .qa { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 6px; padding: 7px 11px 4px; margin: 0 0 9px; page-break-inside: avoid; }
+  .q { font-weight: 700; margin: 0 0 3px; }
+  .q .n { color: var(--accent); margin-right: 4px; }
+  .tip { font-size: 9.2pt; color: var(--warn); background: var(--warnsoft); border-radius: 4px; padding: 3px 7px; margin: 3px 0 5px; }
+  .box { background: var(--soft); border-radius: 8px; padding: 10px 14px; margin: 8px 0 12px; page-break-inside: avoid; }
+  .warnbox { background: var(--warnsoft); border-radius: 8px; padding: 10px 14px; margin: 8px 0 12px; page-break-inside: avoid; }
+  .muted { color: var(--muted); }
+  .cover { padding-top: 40mm; }
+  .cover .sub { font-size: 13pt; color: var(--muted); margin-bottom: 18mm; }
+  .toc li { margin: 3px 0; }
+  .two { columns: 2; column-gap: 18px; }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<div class="cover">
+  <h1>TurfSlot</h1>
+  <div class="sub">Interview Questions &amp; Answers: from the 30-second pitch to the hardest follow-ups</div>
+
+  <div class="box">
+    <b>Project:</b> Turf booking with team-split payments (Java 21, Spring Boot 3, PostgreSQL, Redis, Docker)<br>
+    <b>Live:</b> https://turfslot-no7m.onrender.com &nbsp;·&nbsp; <b>Code:</b> https://github.com/karthick-hub/turfslot<br>
+    <b>Numbers to remember:</b> 89 automated tests · 200 concurrent users in k6, 1 winner / 199 clean rejections / 0 double bookings · 6 Flyway migrations · 5 background jobs
+  </div>
+
+  <h3 style="color:var(--accent)">How to use this document</h3>
+  <ol>
+    <li><b>Do not memorise word for word.</b> Read each answer, then say it out loud in your own words. Interviewers notice recited answers.</li>
+    <li><b>Open the code next to each answer.</b> Every answer names the class it comes from. If you can point at the line, you own the answer.</li>
+    <li><b>Answer shape:</b> problem → what could go wrong → what I did → how I proved it (test / numbers). Keep each answer under 90 seconds; let them ask follow-ups.</li>
+    <li><b>Say "I don't know, but here's how I'd find out"</b> rather than guessing. It is a good answer.</li>
+  </ol>
+
+  <h3 style="color:var(--accent)">Contents</h3>
+  <ol class="toc">
+    <li>The pitch (30 seconds and 2 minutes)</li>
+    <li>Project and design questions</li>
+    <li>Concurrency: no double booking</li>
+    <li>Payments: idempotency, gateway failures, refunds</li>
+    <li>Team flow: split, waitlist, swap, cancellation</li>
+    <li>Security: JWT, OTP, rate limiting</li>
+    <li>Notifications: the outbox pattern</li>
+    <li>Database, JPA and Flyway</li>
+    <li>Testing</li>
+    <li>Deployment, Docker, CI and load testing</li>
+    <li>Trade-offs, limits and "what would you improve?"</li>
+    <li>Java and Spring Boot fundamentals they will ask around the project</li>
+    <li>SQL and DBMS basics</li>
+    <li>HR and behavioural questions (including "did you use AI?")</li>
+    <li>One-page cheat sheet</li>
+  </ol>
+</div>
+
+<!-- ============ 1. PITCH ============ -->
+<h2 class="newpage">1. The pitch</h2>
+
+<div class="qa"><div class="q"><span class="n">Q1.</span>Tell me about your project. (30-second version)</div>
+<p>"TurfSlot is a turf booking backend where a group of friends split the cost. The captain holds a slot, shares an invite code, each player pays their share, and the booking confirms only when enough players have paid. If they don't pay in time, the slot is released automatically. I built it in Spring Boot with PostgreSQL and Redis, deployed it with Docker on Render, and load-tested it: 200 users hitting the same slot at once produced exactly one booking."</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q2.</span>Walk me through it in detail. (2-minute version)</div>
+<ol>
+<li><b>Problem:</b> In college, one person books the turf, pays everything and then chases friends for money. Some never pay. I wanted the booking to confirm only after the team pays.</li>
+<li><b>Flow:</b> Captain holds a slot for 15 minutes → gets an invite code → players join and pay their share → when the minimum number of players has paid, the booking becomes CONFIRMED and the slot becomes BOOKED. A scheduled job expires unpaid holds and releases the slot.</li>
+<li><b>Hard parts I solved:</b> (a) two captains grabbing the same slot at the same moment, (b) a player double-tapping Pay, (c) the payment gateway timing out, (d) refunds that fail and must retry, (e) notifications that must not be lost.</li>
+<li><b>Proof:</b> 89 tests run against real PostgreSQL and Redis using Testcontainers; a k6 load test with 200 virtual users; GitHub Actions CI on every push; live deployment.</li>
+<li><b>What I'd do next:</b> real payment gateway (Razorpay) with webhooks, a turf-owner dashboard, and a message broker instead of the polling outbox relay.</li>
+</ol>
+<div class="tip">Stop after the 2 minutes. The interviewer will pick the part they like; the rest of this document is your follow-up ammunition.</div></div>
+
+<!-- ============ 2. DESIGN ============ -->
+<h2>2. Project and design questions</h2>
+
+<div class="qa"><div class="q"><span class="n">Q3.</span>What is the architecture?</div>
+<p>A single Spring Boot application (a modular monolith) organised by feature: <code>auth</code>, <code>turf</code>, <code>slot</code>, <code>booking</code>, <code>payment</code>, <code>notification</code>, <code>ratelimit</code>, <code>audit</code>. Each package has its controller, service, repository and entities. PostgreSQL is the source of truth, Redis holds rate-limit counters, and background jobs run with <code>@Scheduled</code>. Requests go: Controller (validation, HTTP) → Service (business rules, transactions) → Repository (JPA / SQL).</p>
+<p><b>Why a monolith and not microservices?</b> One developer, one database, strong consistency needed between booking and payment. Microservices would turn simple transactions into distributed ones. The feature packages make it easy to split later if needed.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q4.</span>What are the main entities and how do they relate?</div>
+<ul>
+<li><b>User</b> (PLAYER, TURF_OWNER, ADMIN) → owns <b>Turf</b> → has many <b>Slot</b>s (date, start, end, status AVAILABLE / HELD / BOOKED).</li>
+<li><b>Booking</b> belongs to one slot, has a captain, min/max players, invite code and status (HELD → CONFIRMED or EXPIRED / CANCELLED).</li>
+<li><b>BookingParticipant</b>: one row per player in a booking (JOINED, PAID, DROP_REQUESTED, LEFT), with their share.</li>
+<li><b>Payment</b>: PENDING → SUCCESS / FAILED → REFUND_PENDING → REFUNDED, with a unique idempotency key per user.</li>
+<li><b>WaitlistEntry</b>, <b>OutboxEvent</b>, <b>AuditLog</b>, <b>OtpCode</b>.</li>
+</ul></div>
+
+<div class="qa"><div class="q"><span class="n">Q5.</span>Explain the booking state machine.</div>
+<pre>Slot:     AVAILABLE --hold--> HELD --enough paid--> BOOKED
+                       ^          |
+                       +--expire/cancel--+
+Booking:  HELD --min players paid--> CONFIRMED --cancel--> CANCELLED (refund by policy)
+           \--15 min, not enough paid--> EXPIRED (everyone refunded, slot released)</pre>
+<p>Every transition is a conditional update (<code>... WHERE status = :from</code>), so an illegal transition simply updates 0 rows instead of corrupting data.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q6.</span>How is the split amount and pricing calculated?</div>
+<p><code>PricingPolicy</code>: base price per hour, multiplied by 1.3 on weekend evenings (18:00–22:00). The share is the total divided by the number of players, using <code>BigDecimal</code> with explicit rounding, never <code>double</code>, because floating point cannot represent money exactly (0.1 + 0.2 ≠ 0.3). Example: ₹1,200 slot on Sunday 7 PM → ₹1,560, three players → ₹520 each.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q7.</span>Why REST? Show me a few endpoints.</div>
+<pre>POST /api/auth/otp/send            POST /api/auth/otp/verify
+GET  /api/turfs                    GET  /api/turfs/{id}/slots?date=
+POST /api/bookings                 (hold a slot)
+POST /api/bookings/join            (invite code)
+POST /api/bookings/{id}/pay        (header Idempotency-Key)
+POST /api/bookings/{id}/cancel     GET  /api/games/mine</pre>
+<p>Resources are nouns, actions that are not CRUD (join, pay, cancel) are sub-resources with POST. Status codes carry meaning: 201 created, 409 conflict (slot taken), 422/400 validation, 401/403 auth, 429 rate limited. Errors use one <code>ApiError</code> JSON shape from a <code>@RestControllerAdvice</code>.</p></div>
+
+<!-- ============ 3. CONCURRENCY ============ -->
+<h2 class="newpage">3. Concurrency: no double booking</h2>
+
+<div class="qa"><div class="q"><span class="n">Q8.</span>Two users click "Book" on the same slot at the same millisecond. What happens?</div>
+<p>Exactly one wins. The hold is a single atomic SQL statement (<code>SlotRepository.transition</code>):</p>
+<pre>UPDATE slot SET status = 'HELD', version = version + 1
+WHERE id = :id AND status = 'AVAILABLE'</pre>
+<p>The database locks the row while updating. The first transaction changes the status; the second one re-checks the <code>WHERE</code> after the first commits, finds status HELD, and updates <b>0 rows</b>. My code checks the row count: 1 → continue, 0 → return 409 "slot no longer available".</p>
+<p><b>Proof:</b> a test fires 20 parallel requests (1 × 201, 19 × 409) and k6 fired 200 virtual users (1 winner, 199 × 409, 0 errors, one row in the DB).</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q9.</span>Why not "SELECT the slot, check if available, then UPDATE"?</div>
+<p>That is a <b>check-then-act race</b>. Both requests can read AVAILABLE before either writes, so both write HELD and both think they won. Putting the check inside the <code>WHERE</code> clause makes check and write one atomic operation.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q10.</span>Why not use Java <code>synchronized</code> or a lock in memory?</div>
+<p>It only works inside one JVM. With two app instances behind a load balancer (or after a restart) the lock means nothing. The database is shared by every instance, so the guarantee must live there.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q11.</span>Where did you use pessimistic locking, and why there?</div>
+<p>When a player pays or leaves, I load the booking with <code>@Lock(PESSIMISTIC_WRITE)</code> (<code>SELECT ... FOR UPDATE</code>). Paying changes several things together: the participant becomes PAID, the paid count is checked, and maybe the booking becomes CONFIRMED and the slot BOOKED. If two players' payments ran in parallel without a lock, both might see "1 of 2 paid" and neither would confirm. The row lock serialises payments <i>for one booking only</i>; other bookings are unaffected.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q12.</span>Optimistic vs pessimistic locking: when do you use which?</div>
+<table><tr><th></th><th>Optimistic (<code>@Version</code>)</th><th>Pessimistic (<code>FOR UPDATE</code>)</th></tr>
+<tr><td>Idea</td><td>Don't lock; detect conflict at write time via version column</td><td>Lock the row when reading</td></tr>
+<tr><td>Best when</td><td>Conflicts are rare; retry is cheap</td><td>Conflicts are likely; work must not be repeated</td></tr>
+<tr><td>Cost</td><td>Failed transaction + retry</td><td>Other transactions wait</td></tr>
+<tr><td>TurfSlot</td><td>Slot has a <code>version</code> column as a safety net</td><td>Booking row during pay / leave / swap</td></tr></table></div>
+
+<div class="qa"><div class="q"><span class="n">Q13.</span>What about deadlocks?</div>
+<p>A deadlock needs two transactions locking the same rows in opposite order. I keep transactions short and always lock in the same order (booking first, then slot/participants), and the gateway call happens outside any transaction (see Q16), so locks are held for milliseconds. PostgreSQL also detects deadlocks and aborts one transaction, which returns an error rather than hanging.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q14.</span>What isolation level do you use? What is a phantom read?</div>
+<p>PostgreSQL's default, <b>READ COMMITTED</b>. I don't rely on a higher isolation level because the critical operations are either atomic conditional updates or explicit row locks. A <i>phantom read</i> is when the same range query returns new rows the second time because another transaction inserted them. Unique constraints (e.g. one participant per user per booking) protect me against duplicate inserts instead of SERIALIZABLE.</p></div>
+
+<!-- ============ 4. PAYMENTS ============ -->
+<h2 class="newpage">4. Payments</h2>
+
+<div class="qa"><div class="q"><span class="n">Q15.</span>A user double-taps Pay, or the network retries the request. How do you avoid charging twice?</div>
+<p><b>Idempotency keys.</b> The client generates a unique key per checkout and sends it as the <code>Idempotency-Key</code> header. The payments table has <code>UNIQUE(user_id, idempotency_key)</code>.</p>
+<ul>
+<li>First request: inserts a PENDING payment with that key, charges, returns the result.</li>
+<li>Same key again: we find the existing payment and return the same response with header <code>Idempotent-Replayed: true</code>. No second charge.</li>
+<li>Two identical requests at the same instant: both pass the lookup, but the unique constraint rejects the second insert (<code>DataIntegrityViolationException</code>); I catch it and replay the winner's payment.</li>
+</ul>
+<p>Verified live: pay, pay again with the same key (replayed: true, still one payment row).</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q16.</span>Why is the payment not one big <code>@Transactional</code> method?</div>
+<p>Because the gateway call can take seconds. Inside a transaction I would hold a DB connection and a row lock the whole time, blocking teammates and draining the connection pool. So <code>PaymentService</code> does three steps:</p>
+<pre>TX1  lock booking, validate, insert PENDING payment, commit
+     call gateway (no lock, no connection held)
+TX2  lock booking, mark SUCCESS/FAILED, maybe confirm booking, commit</pre></div>
+
+<div class="qa"><div class="q"><span class="n">Q17.</span>The gateway times out. Did the money go or not?</div>
+<p>We don't know, so we must not guess. The payment stays <b>PENDING</b> and blocks a second payment for the same player (no double charge). <code>ReconciliationJob</code> runs every minute, finds payments PENDING for more than 5 minutes and asks the gateway for their real status:</p>
+<ul><li>gateway says success → mark SUCCESS (and confirm the booking if this completes it)</li>
+<li>gateway never saw it → mark FAILED, the player can retry</li>
+<li>gateway unreachable → leave it, try next run</li></ul>
+<p>This is how real payment systems work: the gateway is the source of truth, and we reconcile.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q18.</span>How do refunds work, and what if a refund fails?</div>
+<p>When a booking expires or is cancelled, successful payments are marked <b>REFUND_PENDING</b> with the refund fraction, in the same transaction as the cancellation. <code>RefundJob</code> picks them up and calls the gateway. If the call fails it retries on the next run, up to 5 attempts; after that it records the failure, notifies the player ("we couldn't refund automatically") and leaves it for manual handling. Writing the intent first and executing later means a crash can never "forget" a refund.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q19.</span>Is the payment gateway real?</div>
+<p>No, it is a <code>MockPaymentGateway</code> behind a <code>PaymentGateway</code> interface (charge, status, refund). The mock can simulate success, failure and timeout, which is how I test Q17. Plugging in Razorpay means one new class implementing the interface plus a webhook endpoint; nothing in the booking logic changes. I would say this honestly in the interview.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q20.</span>Why <code>BigDecimal</code> for money?</div>
+<p><code>double</code> is binary floating point and cannot store values like 0.1 exactly, so sums drift. <code>BigDecimal</code> is exact decimal arithmetic with explicit scale and rounding mode. The DB column is <code>NUMERIC(10,2)</code>.</p></div>
+
+<!-- ============ 5. TEAM FLOW ============ -->
+<h2 class="newpage">5. Team flow: split, waitlist, swap, cancellation</h2>
+
+<div class="qa"><div class="q"><span class="n">Q21.</span>What happens if the team doesn't pay in time?</div>
+<p>A hold lasts 15 minutes. <code>HoldExpiryJob</code> runs every 30 seconds (<code>fixedDelay</code>, so runs never overlap), finds HELD bookings past their deadline, marks them EXPIRED, releases the slot back to AVAILABLE with a conditional update, and queues full refunds for anyone who paid.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q22.</span>Explain the waitlist and swap feature.</div>
+<p>Once a game is CONFIRMED, the turf is already paid for, so a paid player can't simply leave with a refund. Rule: they can leave only if someone on the waitlist takes their place. The leaver becomes DROP_REQUESTED, the first waitlisted player gets an offer valid for 10 minutes, and when that player pays the same share, the leaver gets a full refund and becomes LEFT. If nobody takes it, <code>SwapOfferExpiryJob</code> expires the offer and the leaver stays in the game. The booking never drops below the paid amount.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q23.</span>What is the cancellation policy and how did you implement it?</div>
+<p>24 h or more before start: 100% refund. 6–24 h: 50%. Under 6 h: nothing. <code>CancellationPolicy.refundFraction(Duration)</code> is a pure static function (no Spring, no DB), so it is unit-tested at the exact boundaries (24h, 23h59m, 6h, 5h59m).</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q24.</span>How do you handle time in tests?</div>
+<p>Services never call <code>Instant.now()</code> directly; they use an injected <code>java.time.Clock</code>. Tests can use a fixed clock to test "15 minutes later" without sleeping. I also fixed the JVM timezone to Asia/Kolkata because PostgreSQL rejects the old alias "Asia/Calcutta" that Windows Java reports.</p></div>
+
+<!-- ============ 6. SECURITY ============ -->
+<h2 class="newpage">6. Security: JWT, OTP, rate limiting</h2>
+
+<div class="qa"><div class="q"><span class="n">Q25.</span>How does authentication work?</div>
+<p>Stateless JWT. After login the server signs a token (HMAC-SHA256, secret from an environment variable) containing user id and role, with an expiry. The client sends <code>Authorization: Bearer &lt;token&gt;</code>. <code>JwtAuthFilter</code> validates the signature and expiry on each request and puts the user in Spring Security's context. Sessions are disabled (<code>STATELESS</code>), so any app instance can serve any request.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q26.</span>Why JWT instead of sessions? What are its downsides?</div>
+<p>Pros: no server-side session store, scales horizontally, works for mobile clients. Cons: a token can't easily be revoked before it expires, and it is readable (only signed, not encrypted), so never put secrets in it. Mitigations: short expiry plus refresh tokens, or a deny-list in Redis for logout. My project uses short-lived access tokens; refresh tokens would be the next step.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q27.</span>How does authorisation work, e.g. only the captain can cancel?</div>
+<p>Role checks in <code>SecurityConfig</code> for coarse rules (public: turf list, login; everything else: authenticated). Ownership rules live in the service layer: <code>BookingService</code> checks that the current user is the captain before cancel, and that a user is a participant before they can see a game (<code>details</code> access check). The service layer is where the data is, so the check can't be bypassed by another endpoint.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q28.</span>Explain your OTP login. How is it secure?</div>
+<ul>
+<li>6-digit code from <code>SecureRandom</code> (not <code>Random</code>, which is predictable).</li>
+<li>Stored only as <b>HMAC-SHA256(phone:code)</b> with a server secret. A database leak doesn't reveal live codes.</li>
+<li>Compared with <code>MessageDigest.isEqual</code> (constant time, no timing leak).</li>
+<li>Valid 5 minutes, single use; requesting a new code retires the old one.</li>
+<li>5 wrong attempts burn the code. Verify locks the OTP row (<code>FOR UPDATE</code>) so two parallel guesses can't both count as the first.</li>
+<li>Abuse limits: 30 s between sends, 5 codes per phone per hour, plus per-IP rate limiting.</li>
+<li>First login creates the account (asks for a name, HTTP 428 tells the client).</li>
+</ul>
+<p><b>Brute-force maths:</b> 1,000,000 codes, 5 tries per code, 5 codes per hour → roughly 25 guesses an hour, a 0.0025% chance. Without these limits a script could try all codes in minutes.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q29.</span>Is the OTP really sent by SMS / WhatsApp?</div>
+<p>Delivery is behind a <code>MessageSender</code> interface with a Twilio implementation (WhatsApp or SMS, chosen by config) and a logging implementation. I integrated and tested Twilio, but Twilio's free trial only allows fixed templates, so the public demo shows the code on screen. Switching to real delivery is two environment variables on a paid account. Honest answer, and it shows the design is pluggable.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q30.</span>How does your rate limiter work? Why Redis?</div>
+<p>Token bucket: each key (e.g. <code>login:&lt;ip&gt;</code>, <code>hold:&lt;userId&gt;</code>, <code>pay:&lt;userId&gt;</code>) has a bucket of N tokens that refills over the period; each request takes one; empty bucket → HTTP 429 with <code>Retry-After</code>. Limits: 10 logins/min per IP, 5 holds/hour per user, 10 payments/min per user.</p>
+<p>In memory it works for one instance only. With Redis, all instances share the bucket. The check-and-decrement runs as a <b>Lua script</b>, which Redis executes atomically, so 50 parallel requests let through exactly 5 when the limit is 5 (that is a test). Keys get <code>PEXPIRE</code> so idle buckets disappear.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q31.</span>What other security measures are in the project?</div>
+<ul><li>Passwords hashed with BCrypt (salted, slow by design).</li>
+<li>Login returns the same error for "unknown phone" and "wrong password", so attackers can't discover which numbers are registered.</li>
+<li>Input validation with Bean Validation (<code>@Valid</code>, <code>@Pattern</code>) on every request DTO.</li>
+<li>SQL injection impossible through JPA/JPQL parameters (no string concatenation).</li>
+<li>Secrets only in environment variables (JWT secret generated by Render, Twilio keys in the dashboard), never in Git.</li>
+<li>Docker image runs as a non-root user.</li>
+<li>Append-only audit log of money-related actions.</li></ul></div>
+
+<!-- ============ 7. OUTBOX ============ -->
+<h2 class="newpage">7. Notifications: the outbox pattern</h2>
+
+<div class="qa"><div class="q"><span class="n">Q32.</span>What is the outbox pattern and why did you use it?</div>
+<p><b>Problem (dual write):</b> after confirming a booking I want to notify players. If I commit the DB and then send the message, a crash in between loses the message. If I send first and the DB rolls back, I've notified about something that never happened.</p>
+<p><b>Solution:</b> in the <i>same transaction</i> as the business change, insert a row into <code>outbox_events</code>. Either both are saved or neither is. A separate <code>OutboxRelay</code> job (every 5 s) reads unpublished events in order, publishes them (WhatsApp/SMS/log), and marks them published. If publishing fails, it increments <code>attempts</code> and retries later (max attempts to avoid poison messages).</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q33.</span>Can a notification be sent twice?</div>
+<p>Yes, if the app crashes after sending but before marking it published. That is <b>at-least-once delivery</b>, the realistic guarantee. Exactly-once across two systems isn't possible without the receiver's help, so consumers should be idempotent (e.g. dedupe by event id). For a "game confirmed" message, a rare duplicate is acceptable; a lost refund is not, which is why refunds have their own state machine.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q34.</span>Why not Kafka or RabbitMQ?</div>
+<p>For this scale, a DB table plus a polling job is simpler and needs no extra infrastructure, and it is still the first half of the outbox pattern even with a broker. RabbitMQ is in my Docker Compose file and the publisher is an interface, so the relay could publish to a queue later. With multiple instances I would add <code>SELECT ... FOR UPDATE SKIP LOCKED</code> so relays don't pick the same events.</p></div>
+
+<!-- ============ 8. DB ============ -->
+<h2>8. Database, JPA and Flyway</h2>
+
+<div class="qa"><div class="q"><span class="n">Q35.</span>Why PostgreSQL? Why also H2?</div>
+<p>PostgreSQL: real transactions, row locks, constraints, mature and free. H2 in-memory is used only for the quick <code>dev</code> profile (no install needed). Tests run on real PostgreSQL through Testcontainers, because H2 behaves differently on locking and SQL details.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q36.</span>What is Flyway and why use it instead of <code>ddl-auto=update</code>?</div>
+<p>Flyway runs versioned SQL migrations (<code>V1__init...sql</code> to <code>V6__otp_login.sql</code>) in order and records them in a history table. The schema is reviewable code, identical on every machine and in production. <code>ddl-auto=update</code> guesses changes, can't rename or migrate data, and may do surprising things in production. Rule: never edit an applied migration, add a new one.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q37.</span>Which constraints and indexes protect data?</div>
+<ul><li>UNIQUE phone on users; UNIQUE(user_id, idempotency_key) on payments; unique participant per booking.</li>
+<li>Foreign keys between turf, slot, booking, participant and payment.</li>
+<li>Indexes on the lookups that run often: slots by (turf_id, date), OTP by (phone, created_at), outbox by unpublished.</li>
+<li>Overlapping slots are rejected (<code>existsOverlapping</code>: two ranges overlap when each starts before the other ends).</li></ul>
+<p>Application checks give friendly messages; DB constraints are the last line of defence when two requests race.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q38.</span>What is the N+1 problem? Did you face it?</div>
+<p>Loading a list of N entities and then lazily loading a relation for each one, causing 1 + N queries. For "my games" I query participants for the user, then load the related bookings and slots in bulk rather than one by one. Tools: <code>JOIN FETCH</code>, entity graphs, or DTO projections. I keep entity relations simple (IDs rather than deep object graphs) to avoid accidental lazy loading.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q39.</span>What does <code>@Transactional</code> actually do? Any pitfalls?</div>
+<p>Spring wraps the bean in a proxy that begins a transaction before the method and commits after it (rolls back on unchecked exceptions). Pitfalls I met: (1) calling a <code>@Transactional</code> method from the same class skips the proxy, so I put TX1/TX2 in a separate <code>PaymentTxService</code>; (2) checked exceptions don't roll back by default; (3) for wrong OTP attempts I used <code>noRollbackFor</code> so the attempt counter is saved even though the request fails.</p></div>
+
+<!-- ============ 9. TESTING ============ -->
+<h2 class="newpage">9. Testing</h2>
+
+<div class="qa"><div class="q"><span class="n">Q40.</span>How did you test the project?</div>
+<ul><li><b>89 automated tests</b> (JUnit 5, Spring Boot Test, MockMvc, AssertJ).</li>
+<li><b>Unit tests</b> for pure logic: pricing, cancellation policy, token bucket.</li>
+<li><b>Integration tests</b> through the real HTTP layer with MockMvc: whole booking flow, payments, refunds, reconciliation, OTP, rate limits.</li>
+<li><b>Concurrency tests</b>: parallel threads holding the same slot, parallel Redis rate-limit calls.</li>
+<li><b>Failure tests</b>: gateway timeout, gateway down, refund failure, WhatsApp provider down.</li>
+<li><b>Load test</b> with k6 (Q47).</li></ul></div>
+
+<div class="qa"><div class="q"><span class="n">Q41.</span>What is Testcontainers and why use it?</div>
+<p>A library that starts real Docker containers (PostgreSQL 16, Redis 7) for the test run and throws them away after. My tests therefore run on the same database engine as production. With H2, a locking or SQL difference could pass in tests and fail in production. CI on GitHub Actions runs the same containers.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q42.</span>How do you test something that depends on an external service?</div>
+<p>Put it behind an interface and replace it in tests: <code>MockPaymentGateway</code> for payments, a Mockito <code>@MockitoBean MessageSender</code> for WhatsApp/SMS. Then I can make it fail on purpose and assert that my code handles it (e.g. OTP returns a friendly 502 and stores no code).</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q43.</span>Give an example of a bug your tests caught.</div>
+<p>Choose one you actually remember. Examples from this project: tests that used "today + N days" failed on weekends because peak pricing changed the amount, so I fixed them to specific weekdays; the reconciliation test counted payments from other tests in the shared DB, so I asserted on this payment's status instead; PostgreSQL rejected the "Asia/Calcutta" timezone, fixed by setting Asia/Kolkata for the JVM.</p></div>
+
+<!-- ============ 10. DEVOPS ============ -->
+<h2>10. Deployment, Docker, CI and load testing</h2>
+
+<div class="qa"><div class="q"><span class="n">Q44.</span>Explain your Dockerfile.</div>
+<p>Multi-stage build: stage 1 uses a JDK image to run Maven and build the jar; stage 2 copies only the jar into a slim JRE image and runs it as a non-root user. The final image is smaller (no Maven, no source, no JDK) and has a smaller attack surface. <code>.dockerignore</code> keeps <code>target/</code> and IDE files out of the build context.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q45.</span>What does your docker-compose file run?</div>
+<p>postgres:16, redis:7, rabbitmq:3-management and the app, with the app configured by environment variables (<code>SPRING_PROFILES_ACTIVE=postgres,demo</code>, DB host, Redis host, rate-limit store = redis). One command, <code>docker compose up</code>, starts the full stack on any machine.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q46.</span>How is it deployed? What does CI do?</div>
+<p><b>CI:</b> GitHub Actions on every push: job 1 runs all tests (Testcontainers on the runner), job 2 builds the Docker image. <b>CD:</b> Render watches the repo; a <code>render.yaml</code> Blueprint defines the web service (Docker, health check on <code>/</code>) and a managed PostgreSQL database, wiring DB credentials in by reference and generating the JWT secret. Push to main → new version live in a few minutes.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q47.</span>Tell me about your load test.</div>
+<p>k6 script with 200 virtual users who all try to hold the same slot at the same moment, against the full Docker stack. Result: <b>1 success, 199 × 409, 0 unexpected errors</b>, one booking row; p95 latency about 557 ms overall and 84 ms for the successful request on my laptop. It proves the concurrency guarantee under real parallel load, not just in a unit test.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q48.</span>What are profiles and how is configuration managed?</div>
+<p>Spring profiles: <code>dev</code> (H2, demo data, codes on screen), <code>postgres</code> (real DB from env vars), <code>demo</code> (seed Coimbatore turfs and demo players). Every environment-specific value is <code>${ENV_VAR:default}</code> in <code>application.yml</code>, following the 12-factor idea: same image, different config.</p></div>
+
+<!-- ============ 11. TRADE-OFFS ============ -->
+<h2 class="newpage">11. Trade-offs, limits and improvements</h2>
+
+<div class="qa"><div class="q"><span class="n">Q49.</span>What are the limitations of your project? (Be honest; this is a test of maturity.)</div>
+<ul><li>Payment gateway is a mock; no real money.</li>
+<li>OTP and notifications are shown on screen / logged in the public demo (Twilio trial limit).</li>
+<li>No turf-owner dashboard UI (owner features are API only).</li>
+<li>Outbox relay polls the DB; at high scale a broker would be better.</li>
+<li>Free hosting sleeps after inactivity (first request ~1 minute).</li>
+<li>No refresh tokens or token revocation yet.</li></ul></div>
+
+<div class="qa"><div class="q"><span class="n">Q50.</span>How would you scale it to 1 lakh users / many cities?</div>
+<ol><li>Run several app instances behind a load balancer (already stateless: JWT + Redis rate limits).</li>
+<li>Read-heavy endpoints (turf list, slot grid): cache in Redis with short TTL, or read replicas.</li>
+<li>Connection pooling tuned (HikariCP), slow-query analysis, the right indexes.</li>
+<li>Background jobs: run on one instance via a scheduler lock (e.g. ShedLock) or <code>SKIP LOCKED</code> so instances share work safely.</li>
+<li>Outbox → Kafka/RabbitMQ; notifications become a separate consumer service.</li>
+<li>Partition data by city if one database becomes the bottleneck.</li>
+<li>Observability: metrics (Micrometer + Prometheus/Grafana), structured logs, alerts.</li></ol></div>
+
+<div class="qa"><div class="q"><span class="n">Q51.</span>If you had two more weeks, what would you build?</div>
+<p>Razorpay test-mode integration with webhook signature verification; a turf-owner dashboard (bookings, earnings, blocking slots); refresh tokens; and getting one real turf owner near my college to use it for a week. Real users would teach me more than any extra feature.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q52.</span>Which part was the hardest, and what did you learn?</div>
+<p>The payment flow: realising that a timeout means "unknown", not "failed", and designing PENDING + reconciliation around that. It taught me to ask "what if this step half-works?" for every external call, and to design states for the in-between cases.</p></div>
+
+<!-- ============ 12. JAVA / SPRING ============ -->
+<h2 class="newpage">12. Java and Spring Boot fundamentals</h2>
+<p class="muted">Interviewers often jump from your project to basics. Short, correct answers:</p>
+
+<div class="qa"><div class="q"><span class="n">Q53.</span>What is dependency injection? Why constructor injection?</div>
+<p>Objects receive their dependencies instead of creating them; Spring's IoC container builds and wires the beans. I use constructor injection everywhere: dependencies are <code>final</code>, required ones can't be missing, and classes are easy to test by passing mocks.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q54.</span>@Component vs @Service vs @Repository vs @Controller vs @RestController?</div>
+<p>All are components detected by scanning. <code>@Service</code> marks business logic, <code>@Repository</code> adds persistence-exception translation, <code>@Controller</code> handles web requests, <code>@RestController</code> = <code>@Controller</code> + <code>@ResponseBody</code> (returns JSON).</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q55.</span>What does @SpringBootApplication do? What is auto-configuration?</div>
+<p>It combines <code>@Configuration</code>, <code>@EnableAutoConfiguration</code> and <code>@ComponentScan</code>. Auto-configuration creates beans based on the classpath and properties (e.g. a DataSource when a JDBC driver and URL exist). <code>@ConditionalOnProperty</code>, which I use to choose the message sender and rate-limit store, is the same mechanism.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q56.</span>Bean scopes and lifecycle?</div>
+<p>Default scope is singleton (one instance per container), so beans must be stateless or thread-safe. Others: prototype, request, session. Lifecycle: instantiate → inject → <code>@PostConstruct</code> → use → <code>@PreDestroy</code>.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q57.</span>How does exception handling work in your API?</div>
+<p>Services throw meaningful exceptions (<code>NotFoundException</code>, <code>ConflictException</code>, <code>BadCredentialsException</code>); a <code>@RestControllerAdvice</code> (<code>GlobalExceptionHandler</code>) maps each to an HTTP status and one JSON <code>ApiError</code> shape. Unknown errors become 500 with a generic message, and details are logged, not leaked.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q58.</span>JPA vs Hibernate vs Spring Data JPA?</div>
+<p>JPA is the specification (annotations, EntityManager). Hibernate is the implementation. Spring Data JPA generates repositories from interfaces (<code>findByPhone</code>) and supports <code>@Query</code>, <code>@Modifying</code>, <code>@Lock</code>.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q59.</span>Java features you used?</div>
+<p>Records for DTOs (immutable, concise), <code>java.time</code> (Instant, LocalDate, Duration, Clock), <code>BigDecimal</code>, Optional, streams, text blocks for SQL/Lua, enums for states, <code>ExecutorService</code>/<code>CountDownLatch</code> in concurrency tests.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q60.</span>HashMap internals / equals and hashCode / String immutability?</div>
+<p>HashMap: array of buckets indexed by hash; collisions form a list that becomes a tree after 8 entries; resizes at load factor 0.75. If you override <code>equals</code> you must override <code>hashCode</code> consistently, or hash collections break. Strings are immutable (safe to share, cache hash, safe as keys); use <code>StringBuilder</code> for repeated concatenation.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q61.</span>Thread safety basics?</div>
+<p>Race conditions happen when threads share mutable state. Tools: <code>synchronized</code>, <code>ReentrantLock</code>, atomic classes (<code>AtomicInteger</code>), <code>ConcurrentHashMap</code>, immutability. In a web app, the bigger lesson from my project: across multiple servers, Java locks are not enough, so use the database or Redis for coordination.</p></div>
+
+<!-- ============ 13. SQL ============ -->
+<h2 class="newpage">13. SQL and DBMS basics</h2>
+
+<div class="qa"><div class="q"><span class="n">Q62.</span>ACID?</div>
+<p><b>Atomicity</b>: all or nothing (cancel + refund intent together). <b>Consistency</b>: constraints always hold. <b>Isolation</b>: concurrent transactions don't see each other's partial work. <b>Durability</b>: committed data survives crashes.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q63.</span>Normalisation?</div>
+<p>Organising tables to avoid duplicated data: 1NF atomic values, 2NF no partial dependency on a composite key, 3NF no transitive dependency. TurfSlot stores a player's share in the participant row (it is fixed at join time) instead of recomputing, a deliberate choice because prices can change later.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q64.</span>Write a query: total collected per turf for confirmed bookings this month.</div>
+<pre>SELECT t.name, SUM(p.amount) AS collected
+FROM payments p
+JOIN bookings b ON b.id = p.booking_id
+JOIN slots s    ON s.id = b.slot_id
+JOIN turfs t    ON t.id = s.turf_id
+WHERE p.status = 'SUCCESS' AND b.status = 'CONFIRMED'
+  AND s.slot_date &gt;= date_trunc('month', CURRENT_DATE)
+GROUP BY t.name
+ORDER BY collected DESC;</pre></div>
+
+<div class="qa"><div class="q"><span class="n">Q65.</span>Find free slots for a turf on a date. Find players who joined but haven't paid.</div>
+<pre>SELECT start_time, end_time FROM slots
+WHERE turf_id = 1 AND slot_date = '2026-12-20' AND status = 'AVAILABLE'
+ORDER BY start_time;
+
+SELECT u.name FROM booking_participants bp
+JOIN users u ON u.id = bp.user_id
+WHERE bp.booking_id = 42 AND bp.status = 'JOINED';</pre></div>
+
+<div class="qa"><div class="q"><span class="n">Q66.</span>Indexes: how do they work, and the cost?</div>
+<p>A B-tree index lets the DB find rows by key in O(log n) instead of scanning the table. Composite index order matters: (turf_id, slot_date) helps queries filtering on turf_id first. Cost: extra storage and slower writes, so index what you query often. Check with <code>EXPLAIN ANALYZE</code>.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q67.</span>INNER vs LEFT JOIN; WHERE vs HAVING; DELETE vs TRUNCATE?</div>
+<p>INNER returns matches only; LEFT keeps all left rows with NULLs for missing matches. WHERE filters rows before grouping; HAVING filters groups after. DELETE removes chosen rows (logged, can roll back, fires triggers); TRUNCATE empties the table fast.</p></div>
+
+<!-- ============ 14. HR ============ -->
+<h2>14. HR and behavioural questions</h2>
+
+<div class="qa"><div class="q"><span class="n">Q68.</span>You're an ECE student. Why software / backend?</div>
+<p>"ECE taught me how systems behave under constraints: timing, signals, failures. Backend engineering is the same thinking at a different layer: what happens when two requests collide, or a network call times out. I enjoyed that most, so I built a project that is mostly about those problems."</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q69.</span>Did you use AI tools to build this?</div>
+<p>Answer honestly. A good honest answer: "Yes, I used an AI coding assistant to move faster, the same way developers use it at work. But I made the design decisions, reviewed and ran every change, debugged the failures, and I can explain every part. Ask me about any class." Then prove it by answering follow-ups well.</p>
+<div class="tip">This answer only works if it's true. Spend real time reading the code and change something yourself before interviews.</div></div>
+
+<div class="qa"><div class="q"><span class="n">Q70.</span>Tell me about a problem you got stuck on.</div>
+<p>STAR format. Example: <b>S</b> tests passed locally but CI failed in 10 seconds. <b>T</b> find why. <b>A</b> read the CI log: <code>./mvnw: Permission denied</code>; the file was committed from Windows without the Linux executable bit; fixed with <code>git update-index --chmod=+x</code>. <b>R</b> CI green; I learned to read logs before guessing. (Another real one: Twilio's error 21654 showed the trial blocks custom messages, so I made delivery configurable and kept the demo working.)</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q71.</span>How do you learn a new technology?</div>
+<p>Official docs → a tiny working example → use it in my project → break it on purpose to see failure modes. Example: Testcontainers, where I hit a Docker API-version error and fixed it by reading the library's configuration options.</p></div>
+
+<div class="qa"><div class="q"><span class="n">Q72.</span>Questions to ask the interviewer at the end</div>
+<ul><li>"What does the first 3 months look like for a fresher on this team?"</li>
+<li>"How does the team handle code reviews and production incidents?"</li>
+<li>"What's the stack for the service I'd work on?"</li></ul></div>
+
+<!-- ============ 15. CHEAT SHEET ============ -->
+<h2 class="newpage">15. One-page cheat sheet</h2>
+<table>
+<tr><th style="width:30%">Problem</th><th>Solution in TurfSlot</th><th style="width:22%">Where</th></tr>
+<tr><td>Two people book same slot</td><td>Atomic <code>UPDATE ... WHERE status='AVAILABLE'</code>, check rows updated</td><td>SlotRepository.transition</td></tr>
+<tr><td>Parallel payments in one booking</td><td><code>SELECT ... FOR UPDATE</code> on booking row</td><td>BookingRepository (@Lock)</td></tr>
+<tr><td>Double tap / network retry on pay</td><td>Idempotency-Key + UNIQUE(user, key) + replay</td><td>PaymentService</td></tr>
+<tr><td>Slow gateway holds locks</td><td>TX1 → gateway call → TX2</td><td>PaymentTxService</td></tr>
+<tr><td>Gateway timeout: paid or not?</td><td>Stay PENDING, reconcile with gateway every minute</td><td>ReconciliationJob</td></tr>
+<tr><td>Refund call fails</td><td>REFUND_PENDING + retry job, max 5, then notify</td><td>RefundJob</td></tr>
+<tr><td>Team doesn't pay</td><td>15-min hold, expiry job every 30 s, release + refund</td><td>HoldExpiryJob</td></tr>
+<tr><td>Player leaves confirmed game</td><td>Only via waitlist swap within 10 min</td><td>TeamService, SwapOfferExpiryJob</td></tr>
+<tr><td>Lost notifications</td><td>Transactional outbox + relay, at-least-once</td><td>OutboxService, OutboxRelay</td></tr>
+<tr><td>Brute force / spam</td><td>Token bucket, Redis + Lua, 429 + Retry-After</td><td>RateLimitFilter, RedisRateLimiter</td></tr>
+<tr><td>OTP guessing / DB leak</td><td>SecureRandom, HMAC hash, 5 tries, 5 min, single use</td><td>OtpService</td></tr>
+<tr><td>Who did what with money</td><td>Append-only audit log</td><td>AuditService</td></tr>
+<tr><td>Schema drift</td><td>Flyway V1–V6</td><td>db/migration</td></tr>
+<tr><td>Tests unlike production</td><td>Testcontainers PostgreSQL 16 + Redis 7</td><td>src/test</td></tr>
+</table>
+
+<div class="box">
+<b>Numbers:</b> 89 tests · 200 VUs → 1 × 201 / 199 × 409 / 0 errors · p95 557 ms (84 ms for the winner) · hold 15 min · swap offer 10 min · OTP 5 min, 5 tries, 30 s resend, 5/hour · refunds 100% ≥24 h, 50% 6–24 h, 0% &lt;6 h · peak 1.3× weekend 18–22 · rate limits 10 logins/min/IP, 5 holds/h, 10 pays/min
+</div>
+
+<div class="warnbox">
+<b>Before every interview:</b> open the live link 2 minutes early (free hosting wakes slowly) · have GitHub open on <code>BookingService</code> and <code>PaymentService</code> · practise Q1, Q2, Q8, Q15, Q17, Q32 out loud until they feel natural · revise DSA and SQL; the project gets you shortlisted, fundamentals get you selected.
+</div>
+
+</body>
+</html>
