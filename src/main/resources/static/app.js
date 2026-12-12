@@ -59,47 +59,87 @@ function render() {
   return homeScreen();
 }
 
-// ---------- login / register ----------
-function loginScreen(mode = 'login') {
+// ---------- login: phone number -> WhatsApp OTP -> (name, first time only) ----------
+function finishLogin(r, phone) {
+  sessionStorage.setItem('me', JSON.stringify({ token: r.accessToken, id: r.userId, role: r.role, name: r.name || 'Player', phone }));
+  const pending = sessionStorage.getItem('pendingInvite');
+  if (pending) { sessionStorage.removeItem('pendingInvite'); return joinWithCode(pending); }
+  location.hash === '#home' ? render() : go('home');
+}
+
+function loginScreen() {
   screen.innerHTML = `
   <div class="login">
     <div class="logo">⚽</div>
     <h1>TurfSlot</h1>
     <div class="info">Book a turf. Split the cost. Play.</div>
     <form id="f">
-      ${mode === 'register' ? `<div class="field"><label>Your name</label><input name="name" required maxlength="60"></div>` : ''}
-      <div class="field"><label>Mobile number</label><input name="phone" inputmode="numeric" pattern="[0-9]{10}" placeholder="10-digit number" required></div>
-      <div class="field"><label>Password</label><input name="password" type="password" minlength="8" required></div>
-      <button class="btn">${mode === 'register' ? 'Create account' : 'Log in'}</button>
+      <div class="field"><label>Mobile number</label>
+        <div class="phone-in"><span>+91</span><input name="phone" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" placeholder="10-digit mobile number" required autofocus></div></div>
+      <button class="btn" id="send">Get code on WhatsApp</button>
     </form>
-    <p class="info center">${mode === 'register'
-      ? `Already have an account? <button class="link" id="sw">Log in</button>`
-      : `New here? <button class="link" id="sw">Create an account</button>`}</p>
-    ${mode === 'login' ? `
+    <p class="info center" style="font-size:12px">We'll send a 6-digit code to your WhatsApp. New here? Same button; we'll create your account.</p>
     <div class="card" style="margin-top:18px">
-      <div class="info"><b>Demo players</b> (password <code>password123</code>). Open a second browser tab and log in as a friend to play together.</div>
+      <div class="info"><b>Try it with a demo player.</b> Open a second browser tab and log in as a friend to play together.</div>
       <div class="demo">${['Karthick:9000000001', 'Arun:9000000002', 'Bala:9000000003', 'Chandru:9000000004', 'Dinesh:9000000005']
         .map(x => { const [n, p] = x.split(':'); return `<button data-p="${p}">${n}</button>`; }).join('')}</div>
-    </div>` : ''}
+    </div>
   </div>`;
-  $('#sw').onclick = () => loginScreen(mode === 'login' ? 'register' : 'login');
-  screen.querySelectorAll('.demo button').forEach(b => b.onclick = () => {
-    $('[name=phone]').value = b.dataset.p; $('[name=password]').value = 'password123'; $('#f').requestSubmit();
-  });
+  screen.querySelectorAll('.demo button').forEach(b => b.onclick = () => { $('[name=phone]').value = b.dataset.p; $('#f').requestSubmit(); });
   $('#f').onsubmit = async e => {
     e.preventDefault();
-    const f = Object.fromEntries(new FormData(e.target));
+    const phone = $('[name=phone]').value.trim();
+    $('#send').disabled = true;
+    try { otpScreen(phone, await api('POST', '/api/auth/otp/send', { phone })); }
+    catch (err) { $('#send').disabled = false; toast(err.message, 'bad'); }
+  };
+}
+
+function otpScreen(phone, sent) {
+  let left = sent.resendAfterSeconds;
+  screen.innerHTML = `
+  <div class="login">
+    <button class="link" id="chg">← Change number</button>
+    <h1 style="font-size:24px;margin-top:18px">Enter the code</h1>
+    <div class="info">Sent to WhatsApp <b>+91 ${esc(phone.slice(0, 5))} ${esc(phone.slice(5))}</b>. It expires in ${Math.round(sent.expiresInSeconds / 60)} minutes.</div>
+    ${sent.demoCode ? `<div class="banner warn" style="margin-top:14px"><span class="e">🧪</span><div><b>Demo site:</b> WhatsApp sending isn't switched on here, so your code is <b style="letter-spacing:2px">${esc(sent.demoCode)}</b>. <button class="link" id="fill">Fill it</button></div></div>` : ''}
+    <form id="f">
+      <div class="field"><input name="code" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="••••••" required autofocus></div>
+      <div class="field" id="nameField" hidden><label>Welcome! What's your name?</label><input name="name" maxlength="60" placeholder="Your name"></div>
+      <button class="btn" id="go">Verify &amp; continue</button>
+    </form>
+    <p class="info center"><button class="link" id="resend" disabled>Resend code in <span id="cd">${left}</span>s</button></p>
+  </div>`;
+  $('#chg').onclick = () => loginScreen();
+  $('#fill') && ($('#fill').onclick = () => { $('[name=code]').value = sent.demoCode; $('#f').requestSubmit(); });
+  clearInterval(state.tickTimer);
+  state.tickTimer = setInterval(() => {
+    left--;
+    if (left > 0) { const c = $('#cd'); if (c) c.textContent = left; return; }
+    clearInterval(state.tickTimer);
+    const b = $('#resend'); if (!b) return;
+    b.disabled = false; b.textContent = 'Resend code';
+    b.onclick = async () => {
+      try { otpScreen(phone, await api('POST', '/api/auth/otp/send', { phone })); toast('New code sent', 'ok'); }
+      catch (err) { toast(err.message, 'bad'); }
+    };
+  }, 1000);
+  const code = $('[name=code]');
+  code.oninput = () => { code.value = code.value.replace(/\D/g, ''); if (code.value.length === 6 && $('#nameField').hidden) $('#f').requestSubmit(); };
+  $('#f').onsubmit = async e => {
+    e.preventDefault();
+    $('#go').disabled = true;
+    const name = $('[name=name]').value.trim();
     try {
-      const r = mode === 'register'
-        ? await api('POST', '/api/auth/register', { ...f, role: 'PLAYER' })
-        : await api('POST', '/api/auth/login', f);
-      const name = r.name || f.name || 'Player';
-      sessionStorage.setItem('me', JSON.stringify({ token: r.accessToken, id: r.userId, role: r.role, name, phone: f.phone }));
-      const pending = sessionStorage.getItem('pendingInvite');
-      if (pending) { sessionStorage.removeItem('pendingInvite'); return joinWithCode(pending); }
-      location.hash === '#home' ? render() : go('home');
+      const r = await api('POST', '/api/auth/otp/verify', { phone, code: code.value, name: name || null });
+      clearInterval(state.tickTimer);
+      finishLogin(r, phone);
     } catch (err) {
-      toast(err.status === 429 ? `Too many attempts. Try again in ${err.retryAfter || 60}s.` : err.message, 'bad');
+      $('#go').disabled = false;
+      if (err.status === 428) {   // right code, new number: ask for a name, then verify again
+        $('#nameField').hidden = false; $('[name=name]').required = true; $('[name=name]').focus();
+        $('#go').textContent = 'Create account';
+      } else { toast(err.message, 'bad'); code.select(); }
     }
   };
 }

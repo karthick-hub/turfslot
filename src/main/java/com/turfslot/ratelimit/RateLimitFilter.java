@@ -20,7 +20,7 @@ import java.time.Duration;
 /**
  * Runs after JwtAuthFilter, so it knows who the user is.
  *
- *  POST /api/auth/login          per IP    -> stops password brute force
+ *  POST /api/auth/login, /api/auth/otp/*   per IP -> stops password and OTP brute force
  *  POST /api/bookings            per user  -> stops one person hoarding slots (makes the "2 holds" rule strict in practice)
  *  POST /api/bookings/{id}/pay|cover per user -> stops payment spam
  *
@@ -53,7 +53,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
         if ("POST".equals(req.getMethod())) {
             String path = req.getRequestURI();
             Long userId = currentUserId();
-            if (path.equals("/api/auth/login")) {
+            if (path.startsWith("/api/auth/otp/")) {
+                // OTP send/verify share the login budget per IP; OtpService also limits per phone number
+                wait = limiter.tryAcquire("login:" + req.getRemoteAddr(), loginPerMinute, Duration.ofMinutes(1));
+            } else             if (path.equals("/api/auth/login")) {
                 // X-Forwarded-For is ignored on purpose: clients can fake it unless a trusted proxy sets it.
                 wait = limiter.tryAcquire("login:" + req.getRemoteAddr(), loginPerMinute, Duration.ofMinutes(1));
             } else if (userId != null && path.equals("/api/bookings")) {

@@ -10,6 +10,12 @@ services:
         value: postgres,demo          # demo = sample turfs, slots and players for visitors
       - key: APP_JWT_SECRET
         generateValue: true           # random 256-bit secret, never in git
+      - key: OTP_DEMO_SHOW_CODE
+        value: "true"                 # no WhatsApp provider yet: show login codes on screen
+      - key: WHATSAPP_PROVIDER
+        value: log                    # set to twilio + add TWILIO_* secrets in the dashboard
+      - key: SERVER_FORWARD_HEADERS_STRATEGY
+        value: native                 # real client IP behind Render's proxy, for per-IP rate limits
       - key: JAVA_TOOL_OPTIONS
         value: -Duser.timezone=Asia/Kolkata -XX:MaxRAMPercentage=70
       - key: DB_HOST

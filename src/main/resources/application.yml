@@ -30,6 +30,20 @@ app:
   reconciliation:
     job-delay-ms: 60000
     stale-after-minutes: 5
+  otp:
+    ttl-minutes: 5
+    resend-seconds: 30
+    max-attempts: 5
+    per-hour: 5
+    # Return the code in the API response when no WhatsApp provider is configured (demo sites only)
+    demo-show-code: ${OTP_DEMO_SHOW_CODE:false}
+  whatsapp:
+    provider: ${WHATSAPP_PROVIDER:log}       # log | twilio
+    country-code: "+91"
+    twilio:
+      account-sid: ${TWILIO_ACCOUNT_SID:}
+      auth-token: ${TWILIO_AUTH_TOKEN:}
+      from: ${TWILIO_WHATSAPP_FROM:+14155238886}   # Twilio's WhatsApp sandbox number
   ratelimit:
     store: memory          # set to "redis" when running with Redis (docker compose does this)
     login-per-minute: 10
@@ -45,6 +59,9 @@ spring:
     url: jdbc:h2:mem:turfslot;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
     username: sa
     password:
+app:
+  otp:
+    demo-show-code: ${OTP_DEMO_SHOW_CODE:true}
 
 ---
 spring:

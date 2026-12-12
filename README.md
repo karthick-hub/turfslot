@@ -77,5 +77,5 @@ Swagger UI: http://localhost:8080/swagger-ui.html
 App UI: http://localhost:8080 (demo players 9000000001–9000000005, password `password123`).
 
 ## Tests
-`.\mvnw.cmd test` runs all 78 tests against throwaway **PostgreSQL 16** and **Redis 7** containers (Testcontainers), so Docker must be running. CI does the same on GitHub's runners.
+`.\mvnw.cmd test` runs all 87 tests against throwaway **PostgreSQL 16** and **Redis 7** containers (Testcontainers), so Docker must be running. CI does the same on GitHub's runners.
 No Docker? Override the datasource to H2 (see the comment in `src/test/resources/application.properties`); the Redis test needs Docker either way.

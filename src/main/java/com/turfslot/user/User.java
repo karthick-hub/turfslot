@@ -18,7 +18,7 @@ public class User {
     @Column(nullable = false, unique = true)
     private String phone;
 
-    @Column(name = "password_hash", nullable = false)
+    @Column(name = "password_hash")   // null for users who signed up with OTP
     private String passwordHash;
 
     @Enumerated(EnumType.STRING)
