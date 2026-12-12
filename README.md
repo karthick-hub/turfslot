@@ -14,7 +14,7 @@ Turf booking with **team-split payments**: a booking is confirmed only when enou
 - [x] Week 5: token-bucket rate limiting (memory + Redis Lua), reconciliation job, audit log, peak pricing
 - [x] Week 6: Dockerfile, docker compose (Postgres, Redis, RabbitMQ), GitHub Actions CI, k6 load script
 
-Full explanation: [docs/TurfSlot-Complete-Guide.pdf](docs/TurfSlot-Complete-Guide.pdf). Tests: 78, all passing, on real PostgreSQL 16 + Redis 7 via Testcontainers (Docker needed).
+Full explanation: [docs/TurfSlot-Complete-Guide.pdf](docs/TurfSlot-Complete-Guide.pdf). Tests: 89, all passing, on real PostgreSQL 16 + Redis 7 via Testcontainers (Docker needed).
 
 **Interview prep:** [docs/TurfSlot-Interview-QA.pdf](docs/TurfSlot-Interview-QA.pdf), 72 questions with answers, from the pitch to concurrency, payments, security, SQL and HR.
 
