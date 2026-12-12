@@ -11,15 +11,17 @@ services:
       - key: APP_JWT_SECRET
         generateValue: true           # random 256-bit secret, never in git
       - key: OTP_DEMO_SHOW_CODE
-        value: "false"                # real WhatsApp delivery: never show codes
+        value: "true"                 # Twilio trial can't send custom text: show codes on screen
       - key: WHATSAPP_PROVIDER
-        value: twilio                 # TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN are set in the dashboard
+        value: log                    # twilio = real delivery (needs a paid Twilio account); keys stay in the dashboard
       - key: TWILIO_ACCOUNT_SID
         sync: false                   # secret: entered in the Render dashboard, never in git
       - key: TWILIO_AUTH_TOKEN
         sync: false
       - key: TWILIO_WHATSAPP_FROM
         value: "+17372508034"         # this account's WhatsApp sandbox number
+      - key: TWILIO_CHANNEL
+        value: sms                    # whatsapp | sms
       - key: SERVER_FORWARD_HEADERS_STRATEGY
         value: native                 # real client IP behind Render's proxy, for per-IP rate limits
       - key: JAVA_TOOL_OPTIONS

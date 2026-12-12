@@ -28,7 +28,7 @@ import java.util.HexFormat;
 @Service
 public class OtpService {
 
-    public record SendResult(long expiresInSeconds, long resendAfterSeconds, String demoCode) { }
+    public record SendResult(long expiresInSeconds, long resendAfterSeconds, String demoCode, String channel) { }
 
     /** Thrown when the code is right but the phone has no account yet: the client must send a name. */
     public static class NameRequiredException extends RuntimeException {
@@ -38,7 +38,7 @@ public class OtpService {
     /** The WhatsApp provider refused or was unreachable. */
     public static class DeliveryFailedException extends RuntimeException {
         public DeliveryFailedException() {
-            super("We couldn't send the code to WhatsApp right now. Please try again in a minute.");
+            super("We couldn't send the code right now. Please try again in a minute.");
         }
     }
 
@@ -104,7 +104,7 @@ public class OtpService {
         otps.save(new OtpCode(phone, hash(phone, code), now, now.plus(ttl)));
         // Seeded demo players have fake numbers nobody can receive on: show their code on screen instead.
         if (!demoPhonePrefix.isEmpty() && phone.startsWith(demoPhonePrefix)) {
-            return new SendResult(ttl.toSeconds(), resendGap.toSeconds(), code);
+            return new SendResult(ttl.toSeconds(), resendGap.toSeconds(), code, sender.channel());
         }
         // Sent inside the transaction on purpose: if the provider rejects it, no unusable code is stored.
         try {
@@ -117,7 +117,7 @@ public class OtpService {
 
         // Demo mode only (no WhatsApp provider configured): hand the code back so people can try the app.
         String demo = (showCodeInDemo && !sender.delivers()) ? code : null;
-        return new SendResult(ttl.toSeconds(), resendGap.toSeconds(), demo);
+        return new SendResult(ttl.toSeconds(), resendGap.toSeconds(), demo, sender.channel());
     }
 
     /** Checks the code and returns the user, creating a PLAYER account on first login. */

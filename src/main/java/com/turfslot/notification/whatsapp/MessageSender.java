@@ -9,4 +9,7 @@ public interface MessageSender {
 
     /** True when messages really leave the server (false = log-only demo mode). */
     boolean delivers();
+
+    /** Shown to the user: where to look for the code. */
+    default String channel() { return "WhatsApp"; }
 }

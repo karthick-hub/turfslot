@@ -44,6 +44,7 @@ app:
       account-sid: ${TWILIO_ACCOUNT_SID:}
       auth-token: ${TWILIO_AUTH_TOKEN:}
       from: ${TWILIO_WHATSAPP_FROM:+14155238886}   # Twilio's WhatsApp sandbox number
+      channel: ${TWILIO_CHANNEL:whatsapp}          # whatsapp | sms
   ratelimit:
     store: memory          # set to "redis" when running with Redis (docker compose does this)
     login-per-minute: 10
