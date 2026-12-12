@@ -1,0 +1,30 @@
+# Render Blueprint: New > Blueprint > pick this repo. Creates the app + a free PostgreSQL.
+services:
+  - type: web
+    name: turfslot
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: postgres,demo          # demo = sample turfs, slots and players for visitors
+      - key: APP_JWT_SECRET
+        generateValue: true           # random 256-bit secret, never in git
+      - key: JAVA_TOOL_OPTIONS
+        value: -Duser.timezone=Asia/Kolkata -XX:MaxRAMPercentage=70
+      - key: DB_HOST
+        fromDatabase: { name: turfslot-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: turfslot-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: turfslot-db, property: database }
+      - key: DB_USER
+        fromDatabase: { name: turfslot-db, property: user }
+      - key: DB_PASSWORD
+        fromDatabase: { name: turfslot-db, property: password }
+
+databases:
+  - name: turfslot-db
+    plan: free
+    databaseName: turfslot
+    user: turfslot

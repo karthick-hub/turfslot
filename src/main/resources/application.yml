@@ -1,0 +1,58 @@
+server:
+  port: ${PORT:8080}   # hosting platforms such as Render pass the port in PORT
+
+spring:
+  application:
+    name: turfslot
+  profiles:
+    default: dev
+  jpa:
+    hibernate:
+      ddl-auto: validate   # schema is owned by Flyway, never by Hibernate
+    open-in-view: false
+  flyway:
+    enabled: true
+
+app:
+  jwt:
+    # Override in prod with env var APP_JWT_SECRET (min 32 bytes, base64)
+    secret: ${APP_JWT_SECRET:dHVyZnNsb3QtZGV2LXNlY3JldC1jaGFuZ2UtbWUtaW4tcHJvZC0xMjM0NTY3ODk=}
+    expiry-minutes: 60
+  booking:
+    hold-minutes: 15
+    expiry-job-delay-ms: 30000
+    swap-offer-minutes: 10
+  refund:
+    job-delay-ms: 20000
+    max-attempts: 5
+  outbox:
+    relay-delay-ms: 5000
+  reconciliation:
+    job-delay-ms: 60000
+    stale-after-minutes: 5
+  ratelimit:
+    store: memory          # set to "redis" when running with Redis (docker compose does this)
+    login-per-minute: 10
+    holds-per-hour: 5
+    payments-per-minute: 10
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+  datasource:
+    url: jdbc:h2:mem:turfslot;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    username: sa
+    password:
+
+---
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    # Either a full DB_URL, or the parts (Render gives host/port/name separately)
+    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:turfslot}}
+    username: ${DB_USER:turfslot}
+    password: ${DB_PASSWORD:turfslot}

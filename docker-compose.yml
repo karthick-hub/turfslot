@@ -1,0 +1,49 @@
+# Full stack: docker compose up --build
+#   app      -> http://localhost:8080/swagger-ui.html
+#   postgres -> real database (instead of in-memory H2)
+#   redis    -> shared rate limiter across app instances
+#   rabbitmq -> broker for notifications (UI: http://localhost:15672, guest/guest)
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: turfslot
+      POSTGRES_USER: turfslot
+      POSTGRES_PASSWORD: turfslot
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U turfslot"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports: ["5672:5672", "15672:15672"]
+
+  app:
+    build: .
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres,demo   # demo = sample turfs, slots and players
+      DB_URL: jdbc:postgresql://postgres:5432/turfslot
+      DB_USER: turfslot
+      DB_PASSWORD: turfslot
+      SPRING_DATA_REDIS_HOST: redis
+      APP_RATELIMIT_STORE: redis
+      # Use a real random secret outside local dev: openssl rand -base64 48
+      APP_JWT_SECRET: dHVyZnNsb3QtZG9ja2VyLXNlY3JldC1jaGFuZ2UtbWUtaW4tcHJvZC0xMjM0NTY=
+    ports: ["8080:8080"]
+
+volumes:
+  pgdata:

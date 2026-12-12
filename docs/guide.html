@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TurfSlot: Complete Project Guide</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm 15mm; }
+  :root { --ink:#1b2430; --muted:#5b6675; --line:#d9dee5; --accent:#0f7b5f; --accent-soft:#e7f4ef; --warn:#a15c00; --warn-soft:#fff4e2; --code:#f4f6f8; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: var(--ink); font-size: 10.4pt; line-height: 1.5; margin: 0; }
+  h1 { font-size: 22pt; margin: 0 0 6px; color: var(--accent); }
+  h2 { font-size: 15pt; margin: 0 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--accent); color: var(--ink); }
+  h3 { font-size: 11.6pt; margin: 14px 0 4px; color: var(--accent); }
+  h4 { font-size: 10.6pt; margin: 10px 0 2px; }
+  p { margin: 4px 0 8px; }
+  ul, ol { margin: 4px 0 8px; padding-left: 20px; }
+  li { margin: 2px 0; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 9pt; background: var(--code); padding: 0 3px; border-radius: 3px; }
+  pre { font-family: Consolas, "Courier New", monospace; font-size: 8.6pt; background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; white-space: pre-wrap; margin: 6px 0 10px; page-break-inside: avoid; line-height: 1.38; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 9.3pt; page-break-inside: auto; }
+  th, td { border: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { background: var(--accent-soft); font-weight: 600; }
+  tr { page-break-inside: avoid; }
+  .section { page-break-before: always; }
+  .note { background: var(--accent-soft); border-left: 4px solid var(--accent); padding: 6px 10px; margin: 8px 0; border-radius: 4px; page-break-inside: avoid; }
+  .warn { background: var(--warn-soft); border-left: 4px solid var(--warn); padding: 6px 10px; margin: 8px 0; border-radius: 4px; page-break-inside: avoid; }
+  .say { background: #eef3fb; border-left: 4px solid #2b5fab; padding: 6px 10px; margin: 8px 0; border-radius: 4px; font-style: italic; page-break-inside: avoid; }
+  .muted { color: var(--muted); }
+  .cover { height: 255mm; display: flex; flex-direction: column; justify-content: center; }
+  .cover .tag { color: var(--muted); font-size: 12pt; margin-bottom: 24px; }
+  .cover h1 { font-size: 38pt; }
+  .stats { display: flex; gap: 10px; margin: 18px 0; flex-wrap: wrap; }
+  .stat { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; min-width: 110px; }
+  .stat b { display: block; font-size: 18pt; color: var(--accent); }
+  .toc ol { columns: 2; column-gap: 28px; font-size: 10.4pt; }
+  .diagram { border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin: 8px 0 12px; page-break-inside: avoid; text-align: center; }
+  .qa { page-break-inside: avoid; margin-bottom: 8px; }
+  .qa .q { font-weight: 600; }
+  .two { display: flex; gap: 14px; }
+  .two > div { flex: 1; }
+</style>
+</head>
+<body>
+
+<!-- ======================= COVER ======================= -->
+<div class="cover">
+  <div class="tag">Spring Boot backend project · complete guide</div>
+  <h1>TurfSlot</h1>
+  <p style="font-size:14pt; margin-top:0">Turf booking with team-split payments</p>
+  <p style="max-width:150mm">A captain holds a turf slot for 15 minutes, shares an invite code, and the booking is confirmed only when the team has paid the full price. Built to survive the hard cases: two people booking the same slot at the same instant, double taps on "Pay", gateway timeouts, cancellations, refunds and players dropping out.</p>
+  <div class="stats">
+    <div class="stat"><b>78</b>automated tests</div>
+    <div class="stat"><b>5</b>DB migrations</div>
+    <div class="stat"><b>8</b>feature packages</div>
+    <div class="stat"><b>6</b>background jobs</div>
+    <div class="stat"><b>20</b>threads race-tested</div>
+  </div>
+  <p class="muted">Java 21 · Spring Boot 3.4 · Spring Security (JWT) · PostgreSQL / H2 · Flyway · Redis · Docker · GitHub Actions · k6</p>
+</div>
+
+<!-- ======================= TOC ======================= -->
+<div class="section toc">
+  <h2>Contents</h2>
+  <ol>
+    <li>The problem and the twist</li>
+    <li>Features at a glance</li>
+    <li>Tech stack: what and why</li>
+    <li>Architecture</li>
+    <li>Code structure (packages and files)</li>
+    <li>Database design</li>
+    <li>State machines</li>
+    <li>End-to-end walkthrough</li>
+    <li>Deep dive: stopping double-booking</li>
+    <li>Deep dive: the payment flow</li>
+    <li>Deep dive: idempotency</li>
+    <li>Deep dive: money races</li>
+    <li>Deep dive: cancellation and refunds</li>
+    <li>Deep dive: waitlist and paid-player swap</li>
+    <li>Deep dive: notifications (transactional outbox)</li>
+    <li>Deep dive: reconciliation</li>
+    <li>Deep dive: rate limiting</li>
+    <li>Audit log, pricing, security, errors</li>
+    <li>Background jobs</li>
+    <li>API reference</li>
+    <li>Testing strategy</li>
+    <li>Running it: local, Docker, CI, load test</li>
+    <li>Honest limits and what's next</li>
+    <li>Interview questions with answers</li>
+    <li>Resume lines and 2-minute pitch</li>
+    <li>Week-by-week build log</li>
+  </ol>
+  <div class="note"><b>How to use this guide:</b> read sections 1-8 to understand the whole system, then sections 9-19 one per day. Before an interview, read section 24 out loud and open the matching file in the code for each answer.</div>
+</div>
+
+<!-- ======================= 1 ======================= -->
+<div class="section">
+  <h2>1. The problem and the twist</h2>
+  <h3>The real problem</h3>
+  <p>Booking a turf for a football or cricket game with friends goes like this today: one person (the captain) books and pays ₹1,200 alone, then chases 10 friends on WhatsApp for ₹100 each. If two people drop out at the last minute, the captain loses that money. Meanwhile, at popular evening times, many groups try to grab the same slot at once.</p>
+  <h3>The twist (what makes this not a tutorial clone)</h3>
+  <ul>
+    <li><b>All-or-nothing split payment.</b> The slot is held for 15 minutes. Each player pays their own share. The booking is confirmed only when the full price is collected. If not, the hold expires and everyone who paid is refunded automatically.</li>
+    <li><b>Captain cover.</b> Once enough players (minPlayers) have paid, the captain can pay whatever is left.</li>
+    <li><b>Paid-player swap.</b> After a game is confirmed, a paid player can leave only if someone from the waitlist takes their spot and pays the same amount within 10 minutes. The leaver is then refunded. The turf is never left unpaid.</li>
+    <li><b>Cancellation policy.</b> Captain cancels a confirmed game: 100% refund if 24h or more before kick-off, 50% between 6h and 24h, 0% under 6h.</li>
+  </ul>
+  <h3>Why this is a strong interview project</h3>
+  <p>Almost every hard backend topic shows up naturally: concurrency (two captains, one slot), transactions and locking, idempotency, distributed failure (gateway timeouts), eventual consistency (outbox), retries with backoff, rate limiting, state machines and an audit trail. And every one of them is tested.</p>
+</div>
+
+<!-- ======================= 2 ======================= -->
+<div class="section">
+  <h2>2. Features at a glance</h2>
+  <table>
+    <tr><th style="width:24%">Area</th><th>What it does</th><th style="width:26%">Main concept</th></tr>
+    <tr><td>Auth</td><td>Register / login with phone + password, roles PLAYER, TURF_OWNER, ADMIN</td><td>JWT, BCrypt, RBAC</td></tr>
+    <tr><td>Turfs and slots</td><td>Owners create turfs and time slots; overlap check; block/unblock</td><td>Ownership checks, IDOR protection</td></tr>
+    <tr><td>Peak pricing</td><td>Weekend 6-10 PM costs 1.3x, priced per minute</td><td>Pure function, BigDecimal</td></tr>
+    <tr><td>Hold</td><td>Captain holds a slot for 15 minutes; max 2 active holds</td><td>Atomic conditional UPDATE</td></tr>
+    <tr><td>Invite and join</td><td>8-character invite code; teammates join up to maxPlayers</td><td>Pessimistic lock on the booking</td></tr>
+    <tr><td>Split payment</td><td>Each player pays a share; last payer pays only the remainder</td><td>TX1 → gateway → TX2</td></tr>
+    <tr><td>Captain cover</td><td>Captain pays the rest after minPlayers have paid</td><td>Business rule in one place</td></tr>
+    <tr><td>Idempotency</td><td>Double taps / retries never charge twice</td><td>Idempotency-Key + UNIQUE</td></tr>
+    <tr><td>Auto confirm</td><td>Booking CONFIRMED and slot BOOKED when fully paid</td><td>State machine</td></tr>
+    <tr><td>Hold expiry</td><td>Unfunded holds expire; slot released; payers refunded</td><td>Scheduled job, idempotent</td></tr>
+    <tr><td>Cancellation</td><td>100% / 50% / 0% refund by time left</td><td>Policy as pure function</td></tr>
+    <tr><td>Refunds</td><td>Automatic, retried 1, 2, 4, 8 min, then manual review</td><td>Exponential backoff</td></tr>
+    <tr><td>Waitlist</td><td>Queue when full; next in line promoted when a spot opens</td><td>FIFO by created_at</td></tr>
+    <tr><td>Paid swap</td><td>Leave a confirmed game only via a paying replacement</td><td>Offer with deadline</td></tr>
+    <tr><td>Notifications</td><td>Confirmed, expired, cancelled, refund, waitlist, swap</td><td>Transactional outbox</td></tr>
+    <tr><td>Reconciliation</td><td>Resolves payments stuck PENDING after timeouts</td><td>Ask the gateway</td></tr>
+    <tr><td>Rate limiting</td><td>Login per IP, holds and payments per user; 429 + Retry-After</td><td>Token bucket (memory / Redis Lua)</td></tr>
+    <tr><td>Audit log</td><td>Append-only who-did-what for bookings, payments, players</td><td>Same-transaction write</td></tr>
+    <tr><td>Ops</td><td>Dockerfile, docker compose (Postgres, Redis, RabbitMQ), CI, k6 script</td><td>Reproducible environment</td></tr>
+  </table>
+</div>
+
+<!-- ======================= 3 ======================= -->
+<div class="section">
+  <h2>3. Tech stack: what and why</h2>
+  <table>
+    <tr><th style="width:22%">Choice</th><th>Why (the answer to give in an interview)</th></tr>
+    <tr><td>Java 21 + Spring Boot 3</td><td>Industry standard for backend jobs; records, pattern matching; Spring gives DI, transactions, security and scheduling out of the box.</td></tr>
+    <tr><td>PostgreSQL (H2 for dev/tests)</td><td>Bookings and money need ACID transactions, row locks, UNIQUE and CHECK constraints. A document DB like MongoDB would make "exactly one booking per slot" much harder to guarantee. H2 in PostgreSQL mode lets the project run with zero setup.</td></tr>
+    <tr><td>Flyway</td><td>The schema is versioned SQL (V1-V5), reviewed like code. Hibernate only validates (<code>ddl-auto: validate</code>), it never changes the schema by itself.</td></tr>
+    <tr><td>Spring Data JPA / Hibernate</td><td>Less boilerplate; <code>@Version</code> optimistic locking and <code>@Lock(PESSIMISTIC_WRITE)</code> are one annotation each.</td></tr>
+    <tr><td>Spring Security + JWT</td><td>Stateless: no session store, so any app instance can serve any request. Trade-off: a token can't be revoked early, so expiry is short (60 min).</td></tr>
+    <tr><td>Redis</td><td>Shared rate-limit counters across instances, updated atomically with a Lua script.</td></tr>
+    <tr><td>Outbox (+ RabbitMQ)</td><td>Reliable notifications without dual-write problems. The broker sits behind an interface; today events are logged.</td></tr>
+    <tr><td>JUnit 5, MockMvc, Mockito</td><td>Unit tests for pure logic, integration tests through HTTP, scripted gateway failures with mocks.</td></tr>
+    <tr><td>Docker, GitHub Actions, k6</td><td>Anyone can run the full stack with one command; every push runs the tests; the load script proves the double-booking guard under 200 concurrent users.</td></tr>
+  </table>
+</div>
+
+<!-- ======================= 4 ======================= -->
+<div class="section">
+  <h2>4. Architecture</h2>
+  <div class="diagram">
+  <svg viewBox="0 0 720 470" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="12">
+    <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5b6675"/></marker></defs>
+    <rect x="270" y="8" width="180" height="34" rx="6" fill="#eef3fb" stroke="#2b5fab"/><text x="360" y="30" text-anchor="middle">Client (app / Swagger / k6)</text>
+    <line x1="360" y1="42" x2="360" y2="62" stroke="#5b6675" marker-end="url(#a)"/>
+    <rect x="150" y="64" width="420" height="58" rx="6" fill="#fff" stroke="#1b2430"/>
+    <text x="360" y="82" text-anchor="middle" font-weight="600">Security filter chain</text>
+    <text x="360" y="100" text-anchor="middle">JwtAuthFilter (who are you?) → RateLimitFilter (429 if too fast)</text>
+    <text x="360" y="115" text-anchor="middle" fill="#5b6675">401 / 403 / 429 returned here, before any business code</text>
+    <line x1="360" y1="122" x2="360" y2="140" stroke="#5b6675" marker-end="url(#a)"/>
+    <rect x="40" y="142" width="640" height="40" rx="6" fill="#e7f4ef" stroke="#0f7b5f"/>
+    <text x="360" y="167" text-anchor="middle">Controllers: Auth · Turf · Slot · Booking · Payment · Audit  (DTO validation, no business logic)</text>
+    <line x1="360" y1="182" x2="360" y2="200" stroke="#5b6675" marker-end="url(#a)"/>
+    <rect x="40" y="202" width="640" height="78" rx="6" fill="#fff" stroke="#0f7b5f"/>
+    <text x="360" y="220" text-anchor="middle" font-weight="600">Services (business rules + transactions)</text>
+    <text x="360" y="240" text-anchor="middle">BookingService · TeamService · PaymentService → PaymentTxService · SlotService · TurfService</text>
+    <text x="360" y="258" text-anchor="middle">OutboxService · AuditService · CancellationPolicy · PricingPolicy</text>
+    <text x="360" y="273" text-anchor="middle" fill="#5b6675">locks: atomic UPDATE (slots), SELECT FOR UPDATE (bookings/payments)</text>
+    <line x1="200" y1="280" x2="200" y2="318" stroke="#5b6675" marker-end="url(#a)"/>
+    <line x1="560" y1="280" x2="560" y2="318" stroke="#5b6675" marker-end="url(#a)"/>
+    <rect x="60" y="320" width="280" height="56" rx="6" fill="#fff" stroke="#1b2430"/>
+    <text x="200" y="342" text-anchor="middle" font-weight="600">PostgreSQL (H2 in dev)</text>
+    <text x="200" y="360" text-anchor="middle">users, turfs, slots, bookings, participants,</text>
+    <text x="200" y="372" text-anchor="middle">payments, waitlist, outbox_events, audit_log</text>
+    <rect x="400" y="320" width="280" height="56" rx="6" fill="#fff" stroke="#1b2430"/>
+    <text x="540" y="342" text-anchor="middle" font-weight="600">PaymentGateway (interface)</text>
+    <text x="540" y="360" text-anchor="middle">charge · status · refund</text>
+    <text x="540" y="372" text-anchor="middle" fill="#5b6675">MockPaymentGateway today, Razorpay later</text>
+    <rect x="40" y="400" width="400" height="58" rx="6" fill="#fff4e2" stroke="#a15c00"/>
+    <text x="240" y="418" text-anchor="middle" font-weight="600">Scheduled jobs</text>
+    <text x="240" y="436" text-anchor="middle">HoldExpiry · SwapOfferExpiry · Refund · Reconciliation</text>
+    <text x="240" y="451" text-anchor="middle">OutboxRelay</text>
+    <rect x="470" y="400" width="210" height="58" rx="6" fill="#eef3fb" stroke="#2b5fab"/>
+    <text x="575" y="418" text-anchor="middle" font-weight="600">Redis / RabbitMQ</text>
+    <text x="575" y="436" text-anchor="middle">rate-limit buckets (Redis)</text>
+    <text x="575" y="451" text-anchor="middle">notifications (via outbox)</text>
+  </svg>
+  </div>
+  <h3>Layer rules followed everywhere</h3>
+  <ul>
+    <li><b>Controllers</b> only translate HTTP ↔ DTOs and call one service method. Entities are never returned directly (DTO records like <code>BookingResponse</code>).</li>
+    <li><b>Services</b> own business rules and transaction boundaries. Ownership checks live here, not only in controllers, so no endpoint can forget them.</li>
+    <li><b>Entities</b> protect their own state: status only changes through methods like <code>booking.transitionTo()</code> or <code>payment.markSuccess()</code>, which reject invalid moves.</li>
+    <li><b>Outside systems sit behind interfaces</b> (<code>PaymentGateway</code>, <code>NotificationPublisher</code>, <code>RateLimiter</code>) so they can be swapped and mocked in tests.</li>
+  </ul>
+</div>
+
+<!-- ======================= 5 ======================= -->
+<div class="section">
+  <h2>5. Code structure</h2>
+  <p>Packages are organised <b>by feature</b>, not by layer. Everything about payments lives in <code>payment/</code>. This is how larger codebases are usually organised and it reads differently from a tutorial's <code>controller/ service/ repository/</code> folders.</p>
+<pre>com.turfslot
+├── TurfSlotApplication.java
+├── auth/          AuthController, JwtService, JwtAuthFilter, SecurityConfig, AuthUser
+├── user/          User, Role, UserRepository
+├── turf/          Turf, TurfService, TurfController, TurfDtos
+├── slot/          Slot, SlotStatus, SlotService, SlotController, SlotRepository (atomic transition), PricingPolicy
+├── booking/       Booking, BookingStatus (state machine), BookingService, BookingController,
+│                  BookingParticipant, TeamService (waitlist/leave/swap), WaitlistEntry,
+│                  CancellationPolicy, HoldExpiryJob, SwapOfferExpiryJob
+├── payment/       Payment, PaymentService (orchestrator), PaymentTxService (transactions),
+│                  PaymentGateway + MockPaymentGateway, PaymentController,
+│                  RefundJob, ReconciliationJob
+├── notification/  OutboxEvent, OutboxService, OutboxRelay, NotificationPublisher, LoggingNotificationPublisher
+├── ratelimit/     RateLimiter, InMemoryRateLimiter, RedisRateLimiter, RateLimitFilter
+├── audit/         AuditLog, AuditRepository, AuditService (+ admin endpoint)
+└── common/        ApiError, GlobalExceptionHandler, NotFound/ConflictException, TimeConfig, OpenApiConfig
+
+src/main/resources/db/migration/   V1 users/turfs/slots · V2 bookings · V3 participants/payments
+                                   V4 refunds/waitlist/outbox · V5 audit_log
+src/test/java/...                  78 tests (see section 21)
+Dockerfile · docker-compose.yml · .github/workflows/ci.yml · load-test/booking-rush.js</pre>
+  <h3>The files to know best (interviewers open these)</h3>
+  <table>
+    <tr><th>File</th><th>Why it matters</th></tr>
+    <tr><td><code>slot/SlotRepository.java</code></td><td>The one-line double-booking guard (<code>UPDATE ... WHERE status = :from</code>)</td></tr>
+    <tr><td><code>booking/BookingStatus.java</code></td><td>State machine: every allowed transition in one place</td></tr>
+    <tr><td><code>booking/BookingService.java</code></td><td>Hold, join, cancel with policy, expire, confirm, notifications</td></tr>
+    <tr><td><code>payment/PaymentService.java</code></td><td>Why payment is three steps, not one big transaction</td></tr>
+    <tr><td><code>payment/PaymentTxService.java</code></td><td>Locks, reserved amounts, idempotency, swap completion, refunds</td></tr>
+    <tr><td><code>booking/TeamService.java</code></td><td>The swap twist: waitlist, leave, offers</td></tr>
+    <tr><td><code>notification/OutboxService.java</code></td><td>The dual-write problem and its fix</td></tr>
+    <tr><td><code>common/exception/GlobalExceptionHandler.java</code></td><td>Every failure mapped to a clean status code</td></tr>
+  </table>
+</div>
+
+<!-- ======================= 6 ======================= -->
+<div class="section">
+  <h2>6. Database design</h2>
+  <div class="diagram">
+  <svg viewBox="0 0 720 360" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
+    <defs><marker id="b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5b6675"/></marker></defs>
+    <g stroke="#1b2430" fill="#fff">
+      <rect x="10" y="10" width="150" height="84" rx="5"/><rect x="200" y="10" width="150" height="84" rx="5"/><rect x="390" y="10" width="170" height="96" rx="5"/>
+      <rect x="10" y="150" width="160" height="96" rx="5"/><rect x="210" y="150" width="190" height="130" rx="5"/><rect x="440" y="150" width="270" height="150" rx="5"/>
+      <rect x="10" y="280" width="170" height="70" rx="5"/><rect x="560" y="10" width="150" height="96" rx="5"/>
+    </g>
+    <g font-weight="600" fill="#0f7b5f">
+      <text x="18" y="26">users</text><text x="208" y="26">turfs</text><text x="398" y="26">slots</text>
+      <text x="18" y="166">bookings</text><text x="218" y="166">booking_participants</text><text x="448" y="166">payments</text>
+      <text x="18" y="296">waitlist_entries</text><text x="568" y="26">outbox_events / audit_log</text>
+    </g>
+    <g fill="#1b2430">
+      <text x="18" y="42">id, name</text><text x="18" y="56">phone UNIQUE</text><text x="18" y="70">password_hash</text><text x="18" y="84">role</text>
+      <text x="208" y="42">id, owner_id → users</text><text x="208" y="56">name, location</text><text x="208" y="70">base_price_per_hour</text><text x="208" y="84">active (soft delete)</text>
+      <text x="398" y="42">id, turf_id → turfs</text><text x="398" y="56">slot_date, start, end</text><text x="398" y="70">price, status</text><text x="398" y="84">version (@Version)</text><text x="398" y="98">UNIQUE(turf, date, start)</text>
+      <text x="18" y="182">id, slot_id, captain_id</text><text x="18" y="196">status, total_amount</text><text x="18" y="210">min/max_players</text><text x="18" y="224">hold_expires_at</text><text x="18" y="238">invite_code UNIQUE, version</text>
+      <text x="218" y="182">id, booking_id, user_id</text><text x="218" y="196">share_amount, status</text><text x="218" y="210">replaces_participant_id</text><text x="218" y="224">offer_expires_at</text><text x="218" y="238">UNIQUE(booking, user)</text>
+      <text x="448" y="182">id, booking_id, participant_id, user_id</text><text x="448" y="196">type (SHARE / COVER), amount, status</text><text x="448" y="210">idempotency_key</text><text x="448" y="224">UNIQUE(user_id, idempotency_key)</text><text x="448" y="238">gateway_ref, failure_reason</text><text x="448" y="252">refund_amount, refund_attempts</text><text x="448" y="266">next_refund_at, refund_ref</text><text x="448" y="280">created_at, updated_at</text>
+      <text x="18" y="312">booking_id, user_id</text><text x="18" y="326">status, created_at (FIFO)</text><text x="18" y="340">UNIQUE(booking, user)</text>
+      <text x="568" y="42">outbox: type, recipient,</text><text x="568" y="56">message, published_at</text><text x="568" y="74">audit: actor, action,</text><text x="568" y="88">entity, details (insert-only)</text>
+    </g>
+    <g stroke="#5b6675" fill="none">
+      <line x1="160" y1="52" x2="198" y2="52" marker-end="url(#b)"/><line x1="350" y1="52" x2="388" y2="52" marker-end="url(#b)"/>
+      <line x1="470" y1="106" x2="110" y2="148" marker-end="url(#b)"/><line x1="170" y1="200" x2="208" y2="200" marker-end="url(#b)"/>
+      <line x1="400" y1="210" x2="438" y2="210" marker-end="url(#b)"/><line x1="90" y1="246" x2="90" y2="278" marker-end="url(#b)"/>
+    </g>
+  </svg>
+  </div>
+  <h3>Key constraints and why they exist</h3>
+  <table>
+    <tr><th>Constraint</th><th>Protects against</th></tr>
+    <tr><td><code>UNIQUE(turf_id, slot_date, start_time)</code></td><td>Two identical slots created by a race or a bug</td></tr>
+    <tr><td><code>CHECK (end_time &gt; start_time)</code>, <code>CHECK (price &gt; 0)</code></td><td>Impossible data even if validation is bypassed</td></tr>
+    <tr><td><code>UNIQUE(user_id, idempotency_key)</code></td><td>The same "Pay" request creating two payments</td></tr>
+    <tr><td><code>UNIQUE(booking_id, user_id)</code> on participants and waitlist</td><td>Joining the same booking twice</td></tr>
+    <tr><td><code>UNIQUE(invite_code)</code></td><td>Two bookings sharing a code (practically impossible: 32<sup>8</sup> ≈ 10<sup>12</sup>)</td></tr>
+    <tr><td><code>CHECK (min_players &gt;= 2 AND max_players &lt;= 30 ...)</code></td><td>Nonsense team sizes</td></tr>
+    <tr><td>Indexes on <code>(status, hold_expires_at)</code>, <code>(status, next_refund_at)</code>, <code>(published_at, id)</code></td><td>Background jobs scanning the whole table every few seconds</td></tr>
+  </table>
+  <div class="note"><b>Rule:</b> the database is the last line of defence. App-level checks give friendly messages; constraints guarantee correctness even when two requests race past the app checks. <code>GlobalExceptionHandler</code> turns a constraint violation into a clean 409.</div>
+  <h3>Money is always BigDecimal / NUMERIC(10,2)</h3>
+  <p>Floating point can't represent 0.1 exactly. Every amount is <code>BigDecimal</code> in Java and <code>NUMERIC(10,2)</code> in SQL; comparisons use <code>compareTo</code>, never <code>equals</code> (which also compares scale: 1.0 ≠ 1.00).</p>
+</div>
+
+<!-- ======================= 7 ======================= -->
+<div class="section">
+  <h2>7. State machines</h2>
+  <p>Every important entity has a small, explicit set of states. Transitions happen only through entity methods that check the current state and throw <code>IllegalStateException</code> (→ HTTP 409) otherwise.</p>
+  <h3>Booking (<code>BookingStatus</code>)</h3>
+<pre>HELD ──(fully paid)──────────> CONFIRMED ──(game over)──> COMPLETED
+ │ └──(15 min passed)──> EXPIRED      └──(captain cancels: 100/50/0% refund)──> CANCELLED
+ └──(captain cancels: 100% refund)──> CANCELLED
+EXPIRED, CANCELLED, COMPLETED are terminal: no way out.</pre>
+  <h3>Slot (<code>SlotStatus</code>)</h3>
+<pre>AVAILABLE ──hold──> HELD ──confirm──> BOOKED
+    ▲                 │                  │
+    └──expire/cancel──┘   cancel ────────┘
+AVAILABLE <──> BLOCKED  (owner closes it for maintenance)</pre>
+  <h3>Participant (<code>BookingParticipant.Status</code>)</h3>
+<pre>JOINED ──pay──> PAID ──asks to leave a CONFIRMED game──> DROP_REQUESTED ──replacement paid──> DROPPED
+  │                                                         └──no replacement in time──> PAID
+  └──leaves before paying──> DROPPED
+Replacement starts JOINED with an offer deadline; misses it or declines ──> OFFER_EXPIRED</pre>
+  <h3>Payment (<code>Payment.Status</code>)</h3>
+<pre>PENDING ──gateway ok──> SUCCESS ──booking cancelled/expired, player swapped out──> REFUND_PENDING
+   │     └──ok, but booking already gone──> REFUND_PENDING
+   ├──declined──> FAILED
+   └──timeout: stays PENDING until reconciliation asks the gateway
+REFUND_PENDING ──refund ok──> REFUNDED
+               └──5 failures (1,2,4,8 min backoff)──> REFUND_FAILED (manual review)</pre>
+  <div class="say">"I keep the allowed transitions in the enum itself, so there is exactly one place to read and test them. 14 parameterised tests cover every allowed and forbidden move."</div>
+</div>
+
+<!-- ======================= 8 ======================= -->
+<div class="section">
+  <h2>8. End-to-end walkthrough</h2>
+  <p>A Saturday-evening game at "KPR Arena", ₹1,200/hour, captain + 3 friends.</p>
+  <ol>
+    <li><b>Owner setup.</b> Owner registers (role TURF_OWNER), creates the turf, then a slot Sat 18:00-19:00. No price given, so <code>PricingPolicy</code> computes 60 peak minutes × ₹20 × 1.3 = <b>₹1,560</b>.</li>
+    <li><b>Hold.</b> Captain calls <code>POST /api/bookings</code> with minPlayers 3, maxPlayers 4. In one transaction: the slot flips AVAILABLE → HELD atomically, the booking is inserted (status HELD, expires in 15 min, invite code e.g. <code>K7MPX2QA</code>), the captain becomes participant #1, an audit row is written. Share = 1560 / 4 = ₹390.</li>
+    <li><b>Join.</b> Friends call <code>POST /api/bookings/join</code> with the code. The booking row is locked so two people can't take the last spot. A fifth person gets "Booking is full, join the waitlist".</li>
+    <li><b>Pay.</b> Each player calls <code>POST /api/bookings/{id}/pay</code> with a fresh <code>Idempotency-Key</code>. TX1 locks the booking, checks the remaining amount, creates a PENDING payment. The gateway is called with no lock held. TX2 marks SUCCESS and the participant PAID.</li>
+    <li><b>Captain cover (optional).</b> If only 3 pay (₹1,170), the captain calls <code>/cover</code> and pays the last ₹390.</li>
+    <li><b>Confirm.</b> When collected ≥ total, inside the same TX2: booking → CONFIRMED, slot → BOOKED, one BOOKING_CONFIRMED outbox row per player, audit row. Within 5 seconds the relay publishes the notifications.</li>
+    <li><b>If time runs out instead.</b> The expiry job (every 30s) finds the overdue HELD booking: booking → EXPIRED, slot → AVAILABLE, every SUCCESS payment → REFUND_PENDING, players notified. The refund job pays them back.</li>
+    <li><b>Someone wants out after confirmation.</b> A friend calls <code>/leave</code>. If the waitlist is empty: refused. Otherwise the friend becomes DROP_REQUESTED, the first waitlisted player gets a 10-minute offer to pay ₹390. When they pay: they're PAID, the friend is DROPPED and refunded, the booking stays CONFIRMED and still fully paid.</li>
+    <li><b>Captain cancels 2 days ahead.</b> Policy says 100%: booking CANCELLED, slot AVAILABLE, all payments REFUND_PENDING with refund_amount = amount. At 10 hours before, it would be 50%.</li>
+  </ol>
+</div>
+
+<!-- ======================= 9 ======================= -->
+<div class="section">
+  <h2>9. Deep dive: stopping double-booking</h2>
+  <h3>The naive version (broken)</h3>
+<pre>Slot s = repo.findById(id);           // both requests read AVAILABLE
+if (s.getStatus() == AVAILABLE) {     // both pass the check
+    s.setStatus(HELD); repo.save(s);  // both write HELD -> two bookings for one slot
+}</pre>
+  <p>This is a <b>check-then-act race</b>: the gap between reading and writing lets two requests both "win".</p>
+  <h3>The fix: one atomic statement (<code>SlotRepository.transition</code>)</h3>
+<pre>UPDATE slots SET status = 'HELD', version = version + 1
+WHERE id = :id AND status = 'AVAILABLE'</pre>
+  <p>The database takes a row lock for the UPDATE. The first request changes 1 row. Every other request, when it gets the lock, re-checks the WHERE clause, sees HELD and changes <b>0 rows</b>. The service turns 0 rows into a 409 "Slot is no longer available". There is no gap between check and write, so there is no race. This works no matter how many app instances run, because the guarantee comes from the database, not from Java.</p>
+  <h3>Layers of defence</h3>
+  <ol>
+    <li>Atomic conditional UPDATE (the real guard).</li>
+    <li><code>@Version</code> on Slot: any other stale write to the same slot fails with an optimistic-lock error → 409.</li>
+    <li>Rate limiter: max 5 hold attempts per user per hour, plus max 2 active holds, so one person can't hoard slots.</li>
+  </ol>
+  <h3>The proof</h3>
+  <p><code>BookingConcurrencyTest.twentyCaptainsSameSlot_exactlyOneWins</code>: 20 threads wait on a <code>CountDownLatch</code>, are released at the same instant and all try to hold the same slot. Assertion: exactly 1 success, 19 conflicts, 1 booking row, slot HELD. The k6 script repeats this over HTTP with 200 virtual users.</p>
+  <div class="note"><b>Why a CountDownLatch?</b> Without it, threads start one after another and might never overlap, so the test would pass even with broken code. The latch makes them all fire together.</div>
+  <h3>Why not a Redis lock or <code>synchronized</code>?</h3>
+  <ul>
+    <li><code>synchronized</code> only works inside one JVM. With two app instances it guards nothing.</li>
+    <li>A Redis lock adds a moving part and its own failure modes (lock expires mid-request, Redis down). The atomic UPDATE is simpler and the database already has to be correct anyway.</li>
+  </ul>
+</div>
+
+<!-- ======================= 10 ======================= -->
+<div class="section">
+  <h2>10. Deep dive: the payment flow</h2>
+  <p>Payment is <b>three steps</b>, deliberately not one big <code>@Transactional</code> method (<code>PaymentService.pay</code>):</p>
+<pre>TX1  reserve()          lock booking row · validate · create PENDING payment · commit (lock released)
+     gateway.charge()   NO transaction, NO lock held (may take seconds)
+TX2  finalizePayment()  lock booking row · mark SUCCESS/FAILED · maybe confirm booking · commit</pre>
+  <h3>Why split it?</h3>
+  <p>A gateway call can take seconds or time out. If it ran inside a transaction, the booking row would stay locked the whole time: every teammate trying to pay would wait, and the database connection pool would drain under load. Keeping DB transactions short is a basic rule of backend design.</p>
+  <h3>Why two beans (<code>PaymentService</code> + <code>PaymentTxService</code>)?</h3>
+  <p>Spring applies <code>@Transactional</code> through a proxy. If a method calls another <code>@Transactional</code> method <b>in the same class</b>, the call skips the proxy and no transaction starts (self-invocation). Putting TX1/TX2 in a separate bean makes the proxy apply.</p>
+  <h3>What can go wrong, and what happens</h3>
+  <table>
+    <tr><th>Situation</th><th>Result</th></tr>
+    <tr><td>Card declined</td><td>FAILED; participant stays JOINED; they can retry with a new key</td></tr>
+    <tr><td>Gateway timeout / network error</td><td>Stays PENDING (outcome unknown). A second payment by the same player is blocked until reconciliation finds out the truth. Marking it FAILED could lead to charging twice.</td></tr>
+    <tr><td>Charge succeeds after the hold expired</td><td>REFUND_PENDING: the money goes back automatically</td></tr>
+    <tr><td>Gateway result delivered twice (e.g. webhook retry)</td><td>finalize ignores non-PENDING payments: first result wins</td></tr>
+    <tr><td>App crashes between charge and TX2</td><td>Payment stays PENDING → reconciliation job resolves it</td></tr>
+  </table>
+  <h3>Pessimistic vs optimistic locking: why both?</h3>
+  <table>
+    <tr><th></th><th>Slots</th><th>Booking money operations</th></tr>
+    <tr><td>Technique</td><td>Atomic UPDATE / <code>@Version</code></td><td><code>SELECT ... FOR UPDATE</code> (<code>findByIdForUpdate</code>)</td></tr>
+    <tr><td>Why</td><td>Single-row state flip; losers should just fail fast with 409</td><td>Read-sum-decide-write over several rows (participants, payments); a lost race means wrong money</td></tr>
+    <tr><td>Cost</td><td>No waiting</td><td>Short waits, but contention per booking is tiny (≤ 30 players)</td></tr>
+  </table>
+</div>
+
+<!-- ======================= 11 ======================= -->
+<div class="section">
+  <h2>11. Deep dive: idempotency</h2>
+  <p>The client generates a UUID per tap on "Pay" and sends it as the <code>Idempotency-Key</code> header. On retry (double tap, dropped connection, app resend) it sends the <b>same</b> key.</p>
+  <ol>
+    <li>TX1 locks the booking <b>first</b>, then looks the key up. A duplicate request waiting on the lock sees the first request's committed payment and returns it (<code>Idempotent-Replayed: true</code>), no second charge.</li>
+    <li>If two identical requests still both insert, <code>UNIQUE(user_id, idempotency_key)</code> rejects the second; <code>PaymentService</code> catches that and replays the winner.</li>
+    <li>Same key reused for a different booking or type → 400 (a client bug we should surface, not hide).</li>
+  </ol>
+  <div class="warn"><b>Homework question answered:</b> if the key lookup ran <i>before</i> taking the lock, two identical requests could both find nothing, both wait for the lock in turn, and both insert. The UNIQUE constraint would still save us, but only as an error path. Locking first makes the normal path correct.</div>
+  <p><b>Proof:</b> <code>tenConcurrentRequestsSameKey_exactlyOnePaymentRow</code> fires 10 identical requests in parallel → exactly one is fresh, nine are replays, one payment row exists.</p>
+  <p>The gateway contract is idempotent too: <code>charge</code> and <code>refund</code> are keyed by our payment id (Razorpay and Stripe work the same way with order ids), so retries never double-charge or double-refund.</p>
+</div>
+
+<!-- ======================= 12 ======================= -->
+<div class="section">
+  <h2>12. Deep dive: money races</h2>
+  <h3>Never collecting more than the price</h3>
+  <ul>
+    <li>Share is rounded <b>up</b> to the paisa: ₹1000 / 3 = ₹333.34. Rounding down would leave the turf short.</li>
+    <li>The last payer pays only what is left: 333.34 + 333.34 + <b>333.32</b> = 1000.00 exactly.</li>
+    <li>PENDING payments count as <b>reserved</b> when computing "remaining", so two players can't both be charged for the last ₹250 while their payments are in flight.</li>
+  </ul>
+  <h3>Last share vs captain cover at the same instant</h3>
+  <p>Both go through TX1, which locks the booking row, so they run one after the other. Whichever goes second sees the reduced remaining amount: either it pays the smaller remainder, or gets "already fully funded". Test: <code>lastShareAndCaptainCoverAtSameTime_totalNeverExceedsPrice</code> → collected is exactly ₹1000 every run.</p>
+  <h3>Confirm vs expiry</h3>
+  <p>The expiry job and the final payment both lock the same booking row. If the job wins, the booking is EXPIRED and the late payment becomes REFUND_PENDING. If the payment wins, the booking is CONFIRMED and the job finds nothing to expire. No in-between state is possible.</p>
+  <h3>Bulk updates and the persistence context</h3>
+  <p>Repository bulk updates use <code>@Modifying(flushAutomatically = true, clearAutomatically = true)</code>. Flush first, so pending entity changes (e.g. the booking status) reach the DB before the bulk statement; clear after, so no stale entity is used afterwards. That's why, in the services, the bulk update is always the <b>last</b> step.</p>
+</div>
+
+<!-- ======================= 13 ======================= -->
+<div class="section">
+  <h2>13. Deep dive: cancellation and refunds</h2>
+  <h3>Cancellation policy (<code>CancellationPolicy.refundFraction</code>)</h3>
+  <table>
+    <tr><th>Time left before kick-off</th><th>Refund</th></tr>
+    <tr><td>24h or more</td><td>100%</td></tr>
+    <tr><td>6h to under 24h</td><td>50%</td></tr>
+    <tr><td>Under 6h</td><td>0% (payments stay SUCCESS: the owner keeps the money)</td></tr>
+    <tr><td>Game started</td><td>Cancel refused (409)</td></tr>
+  </table>
+  <p>A pure function of a <code>Duration</code>, so boundaries are unit-tested exactly (1440 min → 100%, 1439 → 50%, 360 → 50%, 359 → 0%). A HELD booking cancelled by the captain always refunds 100%.</p>
+  <p>The refund amount is set in one bulk UPDATE: <code>refund_amount = amount * :fraction</code>, in the same transaction as the cancellation.</p>
+  <h3>Refund processing (<code>RefundJob</code>, every 20s)</h3>
+  <ol>
+    <li>Find REFUND_PENDING payments whose <code>next_refund_at</code> has passed.</li>
+    <li>Call <code>gateway.refund()</code> outside any transaction.</li>
+    <li><code>recordRefund()</code> locks the payment row and records the result.</li>
+  </ol>
+  <p>On failure: retry after 1, 2, 4, 8 minutes (<b>exponential backoff</b>: <code>60s &lt;&lt; (attempts-1)</code>). After 5 failures → REFUND_FAILED, the player is notified and support takes over. Backoff means a gateway outage isn't hammered, while a short blip is retried quickly. Retrying is safe because refunds are idempotent per payment.</p>
+</div>
+
+<!-- ======================= 14 ======================= -->
+<div class="section">
+  <h2>14. Deep dive: waitlist and paid-player swap</h2>
+  <h3>Waitlist</h3>
+  <ul>
+    <li>Allowed only when the booking is full (HELD) or already CONFIRMED. If spots are open: "join the booking directly".</li>
+    <li>First come, first served by <code>created_at</code> (ties broken by id).</li>
+    <li>When an unpaid (or paid) player leaves a HELD booking, the first waitlisted player is automatically added as JOINED and notified to pay. A paid leaver is refunded.</li>
+  </ul>
+  <h3>The swap (the project's signature rule)</h3>
+<pre>Friend (PAID) on CONFIRMED game calls /leave
+  ├─ waitlist empty ─────────> 409 "nobody is on the waitlist to take your spot"
+  └─ waitlist has someone ──> friend: DROP_REQUESTED
+                              first waiting player: JOINED replacement, must pay
+                              exactly what the friend paid within 10 minutes (SWAP_OFFER notification)
+        replacement pays ───> replacement PAID · friend DROPPED · friend's payments REFUND_PENDING
+                              booking stays CONFIRMED and fully paid
+        offer expires/declined ─> next waiting player gets the offer;
+                                  nobody left ─> friend back to PAID, still in the game</pre>
+  <h3>Edge cases handled</h3>
+  <ul>
+    <li><b>Replacement pays at the same moment the offer expires:</b> <code>expireOffer</code> skips offers with a PENDING payment; if the money lands after the deadline, finalize sees no open offer and marks it REFUND_PENDING. Nobody loses money.</li>
+    <li>The captain can't leave (must cancel instead). A player with a payment in progress can't leave.</li>
+    <li>Every team change locks the booking row, the same lock payments use, so a swap can't interleave with a payment.</li>
+  </ul>
+</div>
+
+<!-- ======================= 15 ======================= -->
+<div class="section">
+  <h2>15. Deep dive: notifications (transactional outbox)</h2>
+  <h3>The dual-write problem</h3>
+  <p>"Save booking, then publish to RabbitMQ" can half-fail:</p>
+  <ul>
+    <li>DB commits, broker is down → players are never told their game is confirmed.</li>
+    <li>Message is sent, then the DB transaction rolls back → players are told about a booking that doesn't exist.</li>
+  </ul>
+  <h3>The fix</h3>
+  <ol>
+    <li><code>OutboxService.record()</code> inserts an <code>outbox_events</code> row <b>in the same transaction</b> as the business change. It uses <code>Propagation.MANDATORY</code>, so calling it outside a transaction fails immediately. Both commit or neither does.</li>
+    <li><code>OutboxRelay</code> (every 5s) reads unpublished rows oldest-first and hands them to <code>NotificationPublisher</code>, then sets <code>published_at</code>.</li>
+    <li>If publishing fails, <code>attempts</code> goes up and it's retried next run. After 10 failures the event is left for inspection (poison message).</li>
+  </ol>
+  <p><b>Delivery is at-least-once:</b> a crash after publishing but before marking means it's sent again. Consumers should de-duplicate by event id.</p>
+  <div class="warn"><b>Honest status:</b> the RabbitMQ container runs in docker compose, but no publisher class is wired to it yet, so today <code>LoggingNotificationPublisher</code> prints <code>[NOTIFY]</code> lines. Adding a <code>RabbitNotificationPublisher</code> (one class using <code>RabbitTemplate</code>) is the only change needed; docker-compose already starts RabbitMQ.</div>
+  <p>Events: BOOKING_CONFIRMED, BOOKING_EXPIRED, BOOKING_CANCELLED, REFUND_PROCESSED, REFUND_FAILED, WAITLIST_PROMOTED, SWAP_OFFER, SWAP_COMPLETED.</p>
+</div>
+
+<!-- ======================= 16 ======================= -->
+<div class="section">
+  <h2>16. Deep dive: reconciliation</h2>
+  <p>A payment stays PENDING when the gateway timed out or the app crashed mid-payment. We genuinely don't know whether money moved. <code>ReconciliationJob</code> (every minute) closes that gap:</p>
+  <ol>
+    <li>Find payments PENDING for more than 5 minutes.</li>
+    <li>Ask the gateway: <code>gateway.status(paymentId)</code>.</li>
+    <li>Feed the answer into the normal <code>finalizePayment</code>:
+      <ul>
+        <li>charged → SUCCESS (may confirm the booking) or REFUND_PENDING if the booking is gone</li>
+        <li>gateway has no record → FAILED, the player can pay again</li>
+        <li>status check itself fails → leave PENDING, try again next minute</li>
+      </ul>
+    </li>
+  </ol>
+  <p>Reusing <code>finalizePayment</code> means there is one code path for "a gateway result arrived", whether it came live, via a webhook or via reconciliation. Tested in <code>Week5Test</code> (charged, never seen, check fails).</p>
+  <div class="say">"Timeouts are the hardest case in payments. I never treat a timeout as a failure, because the user might then pay twice. I keep it PENDING, block a second charge, and a reconciliation job asks the gateway for the truth."</div>
+</div>
+
+<!-- ======================= 17 ======================= -->
+<div class="section">
+  <h2>17. Deep dive: rate limiting</h2>
+  <h3>Token bucket</h3>
+  <p>Each key (e.g. <code>hold:42</code>) has a bucket holding up to <i>capacity</i> tokens that refills smoothly over a period. Each request takes a token; an empty bucket means 429. It allows short bursts but caps the average rate.</p>
+  <table>
+    <tr><th>Endpoint</th><th>Key</th><th>Limit</th><th>Stops</th></tr>
+    <tr><td><code>POST /api/auth/login</code></td><td>client IP</td><td>10 / minute</td><td>Password brute force</td></tr>
+    <tr><td><code>POST /api/bookings</code></td><td>user id</td><td>5 / hour</td><td>Slot hoarding, bots</td></tr>
+    <tr><td><code>POST /api/bookings/{id}/pay|cover</code></td><td>user id</td><td>10 / minute</td><td>Payment spam</td></tr>
+  </table>
+  <p><code>RateLimitFilter</code> runs right after <code>JwtAuthFilter</code> (so it knows the user) and before any controller or database work. Rejections return 429 with a <code>Retry-After</code> header and the standard error JSON.</p>
+  <h3>Two implementations behind one interface</h3>
+  <ul>
+    <li><code>InMemoryRateLimiter</code> (default): <code>ConcurrentHashMap.compute()</code> makes each bucket update atomic. Correct for a single instance.</li>
+    <li><code>RedisRateLimiter</code> (<code>app.ratelimit.store=redis</code>, used by docker compose): the read-refill-take step is one <b>Lua script</b> inside Redis, so it's atomic across all app instances, uses Redis's clock so instances agree on time, and keys expire after inactivity.</li>
+  </ul>
+  <p><code>X-Forwarded-For</code> is ignored on purpose: a client can fake it unless a trusted proxy sets it.</p>
+</div>
+
+<!-- ======================= 18 ======================= -->
+<div class="section">
+  <h2>18. Audit log, pricing, security, errors</h2>
+  <h3>Audit log</h3>
+  <p><code>AuditService.record()</code> writes who did what (actor, action, entity, details) <b>in the same transaction</b> as the change (MANDATORY propagation), so the log can never mention something that was rolled back. <code>AuditLog</code> is <code>@Immutable</code> (Hibernate never updates it) and there's no update/delete code. Actor <code>null</code> means a scheduled job. Recorded: BOOKING_HELD / CONFIRMED / CANCELLED / EXPIRED, PAYMENT_SUCCESS / FAILED / LATE_REFUND, SWAP_COMPLETED, REFUND_DONE, PARTICIPANT_LEAVE. Admins read it at <code>GET /api/admin/audit?entity=BOOKING&amp;id=7</code>.</p>
+  <h3>Peak pricing (<code>PricingPolicy</code>)</h3>
+  <p>Weekend 18:00-22:00 at 1.3x, priced per minute: Sat 17:30-18:30 at ₹1200/h = 30 × ₹20 + 30 × ₹26 = ₹1,380. Owners can still set a manual price.</p>
+  <h3>Security checklist</h3>
+  <ul>
+    <li>BCrypt password hashes; same error for "no such user" and "wrong password" (no account enumeration).</li>
+    <li>ADMIN can't self-register.</li>
+    <li>Role checks with <code>@PreAuthorize</code>; ownership checks in services (an owner can't touch another owner's turf).</li>
+    <li>IDOR protection: <code>/turfs/1/slots/99</code> checks slot 99 really belongs to turf 1; strangers get 404 (not 403) for bookings so IDs don't leak.</li>
+    <li>CSRF disabled deliberately: stateless JWT API with no cookies.</li>
+    <li>JWT secret from environment variable in production; stack traces logged, never returned.</li>
+  </ul>
+  <h3>Error handling (<code>GlobalExceptionHandler</code>)</h3>
+  <table>
+    <tr><th>Status</th><th>When</th></tr>
+    <tr><td>400</td><td>Validation failed (with <code>fieldErrors</code>), malformed JSON, missing/invalid Idempotency-Key, bad parameters</td></tr>
+    <tr><td>401</td><td>No/invalid token, wrong password</td></tr>
+    <tr><td>403</td><td>Wrong role or not your resource</td></tr>
+    <tr><td>404</td><td>Not found (or not yours to see)</td></tr>
+    <tr><td>409</td><td>Slot taken, invalid state transition, optimistic-lock conflict, constraint violation, fully funded</td></tr>
+    <tr><td>429</td><td>Rate limit hit (with Retry-After)</td></tr>
+    <tr><td>500</td><td>Anything unexpected: logged with stack trace, client sees "Something went wrong"</td></tr>
+  </table>
+  <p>Every error has the same JSON shape: <code>timestamp, status, error, message, path, fieldErrors</code>.</p>
+</div>
+
+<!-- ======================= 19 ======================= -->
+<div class="section">
+  <h2>19. Background jobs</h2>
+  <table>
+    <tr><th>Job</th><th>Every</th><th>Does</th></tr>
+    <tr><td><code>HoldExpiryJob</code></td><td>30s</td><td>Expires overdue HELD bookings, releases slots, marks refunds</td></tr>
+    <tr><td><code>SwapOfferExpiryJob</code></td><td>30s</td><td>Passes lapsed swap offers to the next waitlisted player</td></tr>
+    <tr><td><code>RefundJob</code></td><td>20s</td><td>Processes REFUND_PENDING with backoff</td></tr>
+    <tr><td><code>ReconciliationJob</code></td><td>60s</td><td>Resolves payments PENDING over 5 minutes</td></tr>
+    <tr><td><code>OutboxRelay</code></td><td>5s</td><td>Publishes notifications</td></tr>
+  </table>
+  <h3>Design rules shared by all jobs</h3>
+  <ul>
+    <li><code>fixedDelay</code>, not <code>fixedRate</code>: the next run starts after the previous one finishes, so runs never overlap.</li>
+    <li>Fetch IDs in batches (50-100), then handle <b>each item in its own small transaction</b>: one bad row can't roll back or block the rest.</li>
+    <li><b>Idempotent</b>: each item is re-checked under a lock; running a job twice changes nothing the second time (tested).</li>
+    <li>Each has a public method taking <code>now</code> (e.g. <code>expireAt(Instant)</code>), so tests jump 16 minutes ahead instead of sleeping.</li>
+    <li>Jobs are switched off in tests (<code>app.scheduling.enabled=false</code>) so they can't change data under an assertion.</li>
+    <li>With several app instances every instance runs every job. That's still correct (conditional updates + locks) but wasteful; ShedLock would make one instance run each job.</li>
+  </ul>
+</div>
+
+<!-- ======================= 20 ======================= -->
+<div class="section">
+  <h2>20. API reference</h2>
+  <table>
+    <tr><th style="width:9%">Method</th><th style="width:36%">Path</th><th style="width:15%">Who</th><th>Purpose</th></tr>
+    <tr><td>POST</td><td>/api/auth/register</td><td>public</td><td>Create PLAYER / TURF_OWNER, returns JWT</td></tr>
+    <tr><td>POST</td><td>/api/auth/login</td><td>public</td><td>Returns JWT (rate limited per IP)</td></tr>
+    <tr><td>GET</td><td>/api/turfs, /api/turfs/{id}</td><td>public</td><td>Browse turfs</td></tr>
+    <tr><td>POST/PUT/DELETE</td><td>/api/turfs, /api/turfs/{id}</td><td>TURF_OWNER</td><td>Manage own turfs (delete = deactivate)</td></tr>
+    <tr><td>GET</td><td>/api/turfs/{id}/slots?date=</td><td>public</td><td>Slots for a day</td></tr>
+    <tr><td>POST</td><td>/api/turfs/{id}/slots</td><td>TURF_OWNER</td><td>Create slot (auto/peak price)</td></tr>
+    <tr><td>POST</td><td>/api/turfs/{id}/slots/{slotId}/block | unblock</td><td>TURF_OWNER</td><td>Close/open a slot</td></tr>
+    <tr><td>POST</td><td>/api/bookings</td><td>PLAYER</td><td>Hold a slot for 15 min (returns invite code)</td></tr>
+    <tr><td>POST</td><td>/api/bookings/join</td><td>PLAYER</td><td>Join with invite code</td></tr>
+    <tr><td>POST</td><td>/api/bookings/waitlist</td><td>PLAYER</td><td>Join waitlist with invite code</td></tr>
+    <tr><td>GET</td><td>/api/bookings/{id}</td><td>participant</td><td>Details: who paid, collected, remaining</td></tr>
+    <tr><td>GET</td><td>/api/bookings/me</td><td>user</td><td>My bookings as captain</td></tr>
+    <tr><td>POST</td><td>/api/bookings/{id}/pay</td><td>participant</td><td>Pay share (Idempotency-Key header)</td></tr>
+    <tr><td>POST</td><td>/api/bookings/{id}/cover</td><td>captain</td><td>Pay the remainder (Idempotency-Key)</td></tr>
+    <tr><td>POST</td><td>/api/bookings/{id}/leave</td><td>participant</td><td>Leave / start swap / decline offer</td></tr>
+    <tr><td>POST</td><td>/api/bookings/{id}/cancel</td><td>captain</td><td>Cancel with refund policy</td></tr>
+    <tr><td>GET</td><td>/api/admin/audit?entity=&amp;id=</td><td>ADMIN</td><td>Audit history</td></tr>
+  </table>
+  <p>Interactive docs: <code>http://localhost:8080/swagger-ui.html</code> (use the Authorize button to paste a token).</p>
+</div>
+
+<!-- ======================= 21 ======================= -->
+<div class="section">
+  <h2>21. Testing strategy</h2>
+  <p><b>78 tests, all passing, all against real PostgreSQL 16 and Redis 7 started by Testcontainers.</b> The race-condition tests were re-run several times to make sure they aren't flaky.</p>
+  <table>
+    <tr><th>Test class</th><th>Type</th><th>Covers</th></tr>
+    <tr><td>BookingStatusTest (14)</td><td>Unit</td><td>Every allowed/forbidden transition, terminal states, hold boundary</td></tr>
+    <tr><td>CancellationPolicyTest (6)</td><td>Unit</td><td>Refund tiers at exact boundaries</td></tr>
+    <tr><td>PricingPolicyTest (6)</td><td>Unit</td><td>Weekday, weekend peak, partial overlap</td></tr>
+    <tr><td>Week1FlowTest (6)</td><td>HTTP integration</td><td>Auth, turf/slot CRUD, overlap, 401/403/400/409</td></tr>
+    <tr><td>BookingApiTest (4)</td><td>HTTP integration</td><td>Hold, cancel, permissions, hold limit, validation</td></tr>
+    <tr><td>BookingConcurrencyTest (3)</td><td>Concurrency</td><td>20 threads one slot, expiry, idempotent expiry</td></tr>
+    <tr><td>SplitPaymentTest (13)</td><td>Service integration</td><td>Split, rounding, cover, idempotency (10 parallel), money races, expiry, join rules</td></tr>
+    <tr><td>GatewayFailureTest (2)</td><td>Mocked gateway</td><td>Decline + retry, timeout stays PENDING</td></tr>
+    <tr><td>PaymentApiTest (1)</td><td>HTTP end-to-end</td><td>Hold → invite → join → pay → double tap → confirmed</td></tr>
+    <tr><td>Week4FlowTest (11)</td><td>Service integration</td><td>Cancel + refund, outbox, waitlist, swap, offer expiry</td></tr>
+    <tr><td>RefundRetryTest (2)</td><td>Mocked gateway</td><td>Backoff timing, give up after 5, success on retry</td></tr>
+    <tr><td>Week5Test (6)</td><td>Mixed</td><td>Reconciliation (3 cases), audit trail, login throttling, token bucket</td></tr>
+    <tr><td>RedisRateLimiterTest (4)</td><td>Real Redis</td><td>50 parallel requests get exactly the capacity; two app instances share one budget; keys expire</td></tr>
+  </table>
+  <h3>Techniques worth mentioning</h3>
+  <ul>
+    <li><b>CountDownLatch</b> start gate for real concurrency; tests that run concurrent threads are deliberately <i>not</i> <code>@Transactional</code>, so each thread has its own real transaction.</li>
+    <li><b>Injected <code>Clock</code></b> and job methods that take <code>now</code>: time-based behaviour tested without sleeping.</li>
+    <li><b>Testcontainers</b>: every test runs on a throwaway PostgreSQL 16 container (the <code>jdbc:tc:</code> URL), so locking, constraints and Flyway migrations are tested on the real database, not H2. The Redis test starts its own Redis 7 container.</li>
+    <li><b><code>@MockitoBean PaymentGateway</code></b> to script declines, timeouts and late successes.</li>
+    <li>Tests use dates like "next Monday" so peak pricing can't make them fail on weekends.</li>
+  </ul>
+  <p>Run: <code>.\mvnw.cmd test</code></p>
+</div>
+
+<!-- ======================= 22 ======================= -->
+<div class="section">
+  <h2>22. Running it</h2>
+  <h3>Local (no setup: in-memory H2, in-memory rate limiter)</h3>
+<pre>.\mvnw.cmd spring-boot:run
+open http://localhost:8080/swagger-ui.html</pre>
+  <h3>Full stack with Docker (Postgres + Redis + RabbitMQ)</h3>
+<pre>docker compose up --build
+open http://localhost:8080   (the app UI; demo players 9000000001-5, password password123)</pre>
+  <p>The <code>Dockerfile</code> is multi-stage: a JDK image builds the jar (dependencies cached in their own layer), a small JRE image runs it as a non-root user with <code>-XX:MaxRAMPercentage=75</code>.</p>
+  <h3>Continuous integration</h3>
+  <p><code>.github/workflows/ci.yml</code> runs all tests on every push and pull request, uploads test reports on failure, then builds the Docker image.</p>
+  <h3>Load test</h3>
+<pre>docker compose up --build        # terminal 1
+k6 run load-test/booking-rush.js # terminal 2</pre>
+  <p>200 virtual users try to hold the same slot at once. Thresholds: exactly 1 win, 0 unexpected responses, p95 under 1s.</p>
+  <div class="note"><b>Measured result</b> (Docker stack on a laptop: PostgreSQL 16 + Redis 7, 200 virtual users): <b>1</b> booking created, <b>199</b> clean 409 conflicts, <b>0</b> unexpected responses; p95 latency 557 ms for all requests, 84 ms for the winning one. Postgres had exactly one booking row for the slot.</div>
+  <h3>A quick manual demo in Swagger</h3>
+  <ol>
+    <li>Register an owner → Authorize → create turf → create a slot.</li>
+    <li>Register captain (PLAYER) → <code>POST /api/bookings</code> with <code>{"slotId":1,"minPlayers":2,"maxPlayers":2}</code> → copy <code>inviteCode</code>.</li>
+    <li>Register a friend → <code>/api/bookings/join</code> with the code.</li>
+    <li>Both call <code>/pay</code> with any 8+ character Idempotency-Key → <code>GET /api/bookings/{id}</code> shows CONFIRMED. Watch the terminal for <code>[NOTIFY]</code> lines.</li>
+  </ol>
+</div>
+
+<!-- ======================= 23 ======================= -->
+<div class="section">
+  <h2>23. Honest limits and what's next</h2>
+  <p>Being upfront about limits in an interview shows maturity. These are known and deliberate:</p>
+  <table>
+    <tr><th>Limit</th><th>Next step</th></tr>
+    <tr><td>The 78 automated tests run against H2 in PostgreSQL mode. The full Docker stack (PostgreSQL 16, Redis 7, RabbitMQ) was run and checked by hand: migrations, booking flow, idempotency, 20-way race, Redis rate limiting and the k6 test all passed.</td><td>Testcontainers, so the automated tests also run against real Postgres and Redis</td></tr>
+    <tr><td>Notifications are logged, not sent through RabbitMQ</td><td>Add <code>RabbitNotificationPublisher</code> + a consumer that sends SMS/WhatsApp</td></tr>
+    <tr><td>Mock payment gateway</td><td>Razorpay test-mode adapter + signed webhook endpoint calling <code>finalizePayment</code></td></tr>
+    <tr><td>Every app instance runs every job</td><td>ShedLock (one runner per job)</td></tr>
+    <tr><td>"Max 2 active holds" check is soft under parallel requests</td><td>Already backed by the rate limiter; could add a DB-level counter</td></tr>
+    <tr><td>No COMPLETED transition job yet</td><td>Small job: CONFIRMED and slot end passed → COMPLETED</td></tr>
+    <tr><td>JWT can't be revoked before expiry</td><td>Refresh tokens + short-lived access tokens, or a deny-list in Redis</td></tr>
+    <tr><td>No frontend</td><td>Simple React/mobile client, or keep it API-first with Swagger</td></tr>
+  </table>
+</div>
+
+<!-- ======================= 24 ======================= -->
+<div class="section">
+  <h2>24. Interview questions with answers</h2>
+  <div class="qa"><div class="q">1. Walk me through your project.</div><div>See the 2-minute pitch in section 25: problem → twist → two hardest problems (double-booking and payments) → how I proved them with tests.</div></div>
+  <div class="qa"><div class="q">2. Show me where you handled race conditions.</div><div><code>SlotRepository.transition</code>: atomic <code>UPDATE ... WHERE status = 'AVAILABLE'</code>. Then <code>BookingRepository.findByIdForUpdate</code> for money operations. Then show <code>BookingConcurrencyTest</code> (20 threads, 1 winner).</div></div>
+  <div class="qa"><div class="q">3. Why PostgreSQL and not MongoDB?</div><div>I need transactions across several tables (booking, participants, payments), row locks, and UNIQUE/CHECK constraints as a safety net. The data is relational: slots belong to turfs, payments to participants.</div></div>
+  <div class="qa"><div class="q">4. Optimistic vs pessimistic locking: which did you use?</div><div>Both, for different jobs. Slots: atomic update / <code>@Version</code>, losers fail fast with 409. Booking money: <code>SELECT FOR UPDATE</code>, because I read a sum across rows and decide; a lost race there means wrong money, and contention per booking is tiny.</div></div>
+  <div class="qa"><div class="q">5. What happens if the user taps Pay twice?</div><div>Same Idempotency-Key → TX1 locks the booking, finds the existing payment and replays it. Backstop: UNIQUE(user_id, idempotency_key). Tested with 10 parallel identical requests.</div></div>
+  <div class="qa"><div class="q">6. What if the payment gateway times out?</div><div>The payment stays PENDING because the outcome is unknown. A second charge by that player is blocked. The reconciliation job asks the gateway after 5 minutes and finalizes with the real answer.</div></div>
+  <div class="qa"><div class="q">7. Why isn't the payment one @Transactional method?</div><div>The gateway call can take seconds. Inside a transaction it would hold the booking row lock and a DB connection the whole time, blocking teammates and draining the pool. So: short TX1, gateway with no lock, short TX2.</div></div>
+  <div class="qa"><div class="q">8. What if the message broker is down when a booking is confirmed?</div><div>Nothing is lost: the notification is an outbox row committed with the booking. The relay retries until the broker is back. That's the transactional outbox pattern; delivery is at-least-once.</div></div>
+  <div class="qa"><div class="q">9. How do refunds work and what if they fail?</div><div>Status REFUND_PENDING with a refund amount (policy-based). RefundJob calls the gateway outside a transaction, records the result under a row lock, retries with exponential backoff 1/2/4/8 min, then REFUND_FAILED for support.</div></div>
+  <div class="qa"><div class="q">10. Your app runs on 3 servers. What breaks?</div><div>Correctness holds: locks and conditional updates live in the database, JWT is stateless, rate limiting switches to Redis. Wasteful part: every server runs every job; ShedLock would fix that.</div></div>
+  <div class="qa"><div class="q">11. How do you test time-based logic like the 15-minute hold?</div><div>An injected <code>Clock</code> and job methods that take <code>now</code>. Tests call <code>expireAt(now + 16 min)</code> instead of sleeping.</div></div>
+  <div class="qa"><div class="q">12. Why BigDecimal?</div><div>Floating point can't represent 0.1 exactly; money must be exact. I also round the share up and let the last payer pay the remainder, so ₹1000/3 sums to exactly ₹1000.</div></div>
+  <div class="qa"><div class="q">13. How do you stop brute-force login and slot hoarding?</div><div>Token-bucket rate limiting in a filter before the controllers: login 10/min per IP, holds 5/hour per user, payments 10/min per user. 429 with Retry-After. Redis Lua script for multi-instance.</div></div>
+  <div class="qa"><div class="q">14. What is @Transactional self-invocation and did it affect you?</div><div>Spring's transaction proxy is skipped when a method calls another method of the same bean. That's why the payment transactions live in a separate bean, <code>PaymentTxService</code>.</div></div>
+  <div class="qa"><div class="q">15. How do you make sure a booking can't go from EXPIRED to CONFIRMED?</div><div>The state machine in <code>BookingStatus</code>; status changes only through <code>transitionTo()</code>, which throws for invalid moves. And confirm/expire both lock the same row, so they can't interleave.</div></div>
+  <div class="qa"><div class="q">16. What if a payment succeeds after the booking expired?</div><div>finalize sees the booking isn't HELD and marks the payment REFUND_PENDING; the refund job returns the money. Tested.</div></div>
+  <div class="qa"><div class="q">17. Why Flyway and ddl-auto: validate?</div><div>Schema changes are versioned SQL that's reviewed and applied the same way everywhere. Hibernate auto-DDL can silently drop or change columns.</div></div>
+  <div class="qa"><div class="q">18. Why return 404 instead of 403 for someone else's booking?</div><div>403 confirms the booking exists; 404 doesn't leak which IDs are real.</div></div>
+  <div class="qa"><div class="q">19. What would you improve with more time?</div><div>Section 23: Razorpay adapter with webhooks, RabbitMQ publisher, ShedLock, refresh tokens.</div></div>
+  <div class="qa"><div class="q">20. Did you use AI or tutorials?</div><div>Be honest about whatever help you used. Then prove ownership: explain any file they open, and talk about the decisions (why atomic UPDATE, why three-step payment, why outbox). Ownership is shown by understanding, not by claiming you typed every line.</div></div>
+</div>
+
+<!-- ======================= 25 ======================= -->
+<div class="section">
+  <h2>25. Resume lines and 2-minute pitch</h2>
+  <h3>Resume (pick one)</h3>
+  <div class="note"><b>TurfSlot</b> | Java, Spring Boot, PostgreSQL, Redis, Docker<br>
+  Built a turf-booking backend with team-split payments: 15-minute slot holds, all-or-nothing confirmation via a booking state machine, and zero double-bookings under 20 concurrent requests using an atomic conditional update.<br>
+  Designed a three-step payment flow with idempotency keys, pessimistic locking and a reconciliation job for gateway timeouts; refunds retry with exponential backoff; notifications use a transactional outbox.<br>
+  Added a waitlist with paid-player swaps, a time-based cancellation policy, Redis token-bucket rate limiting, an audit log, 78 automated tests, Docker Compose and GitHub Actions CI.</div>
+  <h3>2-minute pitch (practise out loud)</h3>
+  <p>"When friends book a turf, one person pays everything and then chases everyone on WhatsApp. I built TurfSlot, a Spring Boot backend where the captain holds a slot for 15 minutes and every player pays their own share. The booking confirms only when the full amount is in; otherwise it expires and everyone is refunded automatically.</p>
+  <p>The two hard problems were concurrency and payments. For concurrency, many captains can hit the same evening slot at once. Instead of read-then-write, I use one atomic UPDATE with the expected status in the WHERE clause, so exactly one request wins. I proved it with a test that releases 20 threads at the same instant.</p>
+  <p>For payments, I split the flow into a short reserve transaction, the gateway call with no lock held, and a short finalize transaction. Idempotency keys stop double charges. A gateway timeout is never treated as a failure; the payment stays pending and a reconciliation job asks the gateway what really happened.</p>
+  <p>On top of that: a cancellation policy, refunds with exponential backoff, a waitlist where a paid player can only leave if someone takes their spot, a transactional outbox for notifications, Redis rate limiting, and an audit log. 78 tests on real PostgreSQL, Docker Compose and CI."</p>
+</div>
+
+<!-- ======================= 26 ======================= -->
+<div class="section">
+  <h2>26. Week-by-week build log</h2>
+  <table>
+    <tr><th style="width:12%">Week</th><th>Built</th><th style="width:28%">Main lesson</th></tr>
+    <tr><td>1</td><td>Project setup, Flyway V1, JWT auth, turf/slot CRUD, overlap check, global error handling, 6 tests</td><td>Layering, DB constraints as safety net, one error format</td></tr>
+    <tr><td>2</td><td>Booking state machine, atomic slot hold, 15-min expiry job, injected Clock, 20-thread concurrency test</td><td>Check-then-act races and atomic updates</td></tr>
+    <tr><td>3</td><td>Invite codes, join, split payments, captain cover, idempotency keys, three-step payment, auto-confirm</td><td>Short transactions, pessimistic locks, idempotency</td></tr>
+    <tr><td>4</td><td>Cancellation policy, refund job with backoff, waitlist, paid-player swap, transactional outbox</td><td>Eventual consistency and retries</td></tr>
+    <tr><td>5</td><td>Token-bucket rate limiting (memory + Redis Lua), reconciliation job, audit log, peak pricing</td><td>Handling unknown outcomes; distributed counters</td></tr>
+    <tr><td>6</td><td>Dockerfile, docker compose (Postgres, Redis, RabbitMQ), GitHub Actions CI, k6 load script</td><td>Reproducible environments and automation</td></tr>
+  </table>
+  <h3>Your next three actions</h3>
+  <ol>
+    <li>Push to GitHub with this guide's diagrams in the README; commit regularly from now on.</li>
+    <li>Deploy it (Render / Railway) and put the live link on your resume.</li>
+    <li>Use it with your friends for one real game booking and write that in the README.</li>
+  </ol>
+  <p class="muted" style="margin-top:30px">End of guide.</p>
+</div>
+
+</body>
+</html>
