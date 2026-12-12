@@ -2,6 +2,10 @@
 
 Turf booking with **team-split payments**: a booking is confirmed only when enough players have paid their share.
 
+**Live demo:** https://turfslot-no7m.onrender.com (log in as a demo player, password `password123`; open a second tab as a friend). Free hosting: the first visit after a quiet spell takes about a minute to wake up.
+
+[![CI](https://github.com/karthick-hub/turfslot/actions/workflows/ci.yml/badge.svg)](https://github.com/karthick-hub/turfslot/actions/workflows/ci.yml)
+
 ## Status
 - [x] **Week 1:** auth (JWT), turfs, slots, Flyway schema, global error handling, tests
 - [x] **Week 2:** booking state machine, 15-min hold, expiry job, 20-thread concurrency test
