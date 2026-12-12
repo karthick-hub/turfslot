@@ -102,7 +102,7 @@ function otpScreen(phone, sent) {
     <button class="link" id="chg">← Change number</button>
     <h1 style="font-size:24px;margin-top:18px">Enter the code</h1>
     <div class="info">Sent to WhatsApp <b>+91 ${esc(phone.slice(0, 5))} ${esc(phone.slice(5))}</b>. It expires in ${Math.round(sent.expiresInSeconds / 60)} minutes.</div>
-    ${sent.demoCode ? `<div class="banner warn" style="margin-top:14px"><span class="e">🧪</span><div><b>Demo site:</b> WhatsApp sending isn't switched on here, so your code is <b style="letter-spacing:2px">${esc(sent.demoCode)}</b>. <button class="link" id="fill">Fill it</button></div></div>` : ''}
+    ${sent.demoCode ? `<div class="banner warn" style="margin-top:14px"><span class="e">🧪</span><div><b>Demo login:</b> this number can't get WhatsApp messages, so here's the code: <b style="letter-spacing:2px">${esc(sent.demoCode)}</b>. <button class="link" id="fill">Fill it</button></div></div>` : ''}
     <form id="f">
       <div class="field"><input name="code" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="••••••" required autofocus></div>
       <div class="field" id="nameField" hidden><label>Welcome! What's your name?</label><input name="name" maxlength="60" placeholder="Your name"></div>

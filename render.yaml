@@ -11,9 +11,11 @@ services:
       - key: APP_JWT_SECRET
         generateValue: true           # random 256-bit secret, never in git
       - key: OTP_DEMO_SHOW_CODE
-        value: "true"                 # no WhatsApp provider yet: show login codes on screen
+        value: "false"                # real WhatsApp delivery: never show codes
       - key: WHATSAPP_PROVIDER
-        value: log                    # set to twilio + add TWILIO_* secrets in the dashboard
+        value: twilio                 # TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN are set in the dashboard
+      - key: TWILIO_WHATSAPP_FROM
+        value: "+17372508034"         # this account's WhatsApp sandbox number
       - key: SERVER_FORWARD_HEADERS_STRATEGY
         value: native                 # real client IP behind Render's proxy, for per-IP rate limits
       - key: JAVA_TOOL_OPTIONS

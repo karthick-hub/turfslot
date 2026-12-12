@@ -11,7 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /** With demo mode off (real sites), the API must never return the code. Also checks the 30 s resend gap. */
-@SpringBootTest(properties = "app.otp.demo-show-code=false")
+@SpringBootTest(properties = {"app.otp.demo-show-code=false", "app.otp.demo-phone-prefix=90000000"})
 @AutoConfigureMockMvc
 class OtpProductionModeTest {
 
@@ -29,5 +29,13 @@ class OtpProductionModeTest {
                         .with(r -> { r.setRemoteAddr("10.78.0.1"); return r; }))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().exists("Retry-After"));
+    }
+
+    @Test
+    void seededDemoNumber_getsItsCodeOnScreen_evenWithDeliveryOn() throws Exception {
+        mvc.perform(post("/api/auth/otp/send").contentType(MediaType.APPLICATION_JSON).content("{\"phone\":\"9000000003\"}")
+                        .with(r -> { r.setRemoteAddr("10.78.0.2"); return r; }))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.demoCode").isString());
     }
 }

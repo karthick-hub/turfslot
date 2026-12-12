@@ -84,3 +84,5 @@ spring:
 app:
   otp:
     demo-show-code: ${OTP_DEMO_SHOW_CODE:true}
+    # Seeded demo players (9000000001-5) can't receive WhatsApp: their codes are always shown on screen
+    demo-phone-prefix: "90000000"

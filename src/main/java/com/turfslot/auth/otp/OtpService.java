@@ -53,6 +53,7 @@ public class OtpService {
     private final int maxAttempts;
     private final int perHour;
     private final boolean showCodeInDemo;
+    private final String demoPhonePrefix;
 
     public OtpService(OtpRepository otps, UserRepository users, MessageSender sender, Clock clock,
                       @Value("${app.jwt.secret}") String serverSecret,
@@ -60,7 +61,8 @@ public class OtpService {
                       @Value("${app.otp.resend-seconds:30}") long resendSeconds,
                       @Value("${app.otp.max-attempts:5}") int maxAttempts,
                       @Value("${app.otp.per-hour:5}") int perHour,
-                      @Value("${app.otp.demo-show-code:false}") boolean showCodeInDemo) {
+                      @Value("${app.otp.demo-show-code:false}") boolean showCodeInDemo,
+                      @Value("${app.otp.demo-phone-prefix:}") String demoPhonePrefix) {
         this.otps = otps;
         this.users = users;
         this.sender = sender;
@@ -71,6 +73,7 @@ public class OtpService {
         this.maxAttempts = maxAttempts;
         this.perHour = perHour;
         this.showCodeInDemo = showCodeInDemo;
+        this.demoPhonePrefix = demoPhonePrefix;
     }
 
     @Transactional
@@ -90,6 +93,10 @@ public class OtpService {
         String code = String.format("%06d", random.nextInt(1_000_000));
         otps.retireOpenCodes(phone, now);
         otps.save(new OtpCode(phone, hash(phone, code), now, now.plus(ttl)));
+        // Seeded demo players have fake numbers nobody can receive on: show their code on screen instead.
+        if (!demoPhonePrefix.isEmpty() && phone.startsWith(demoPhonePrefix)) {
+            return new SendResult(ttl.toSeconds(), resendGap.toSeconds(), code);
+        }
         // Sent inside the transaction on purpose: if the provider rejects it, no unusable code is stored.
         sender.send(phone, "Your TurfSlot login code is " + code + ". It expires in " + ttl.toMinutes()
                 + " minutes. Don't share it with anyone.");
