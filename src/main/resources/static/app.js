@@ -101,7 +101,7 @@ function otpScreen(phone, sent) {
   <div class="login">
     <button class="link" id="chg">← Change number</button>
     <h1 style="font-size:24px;margin-top:18px">Enter the code</h1>
-    <div class="info">Sent by ${esc(sent.channel || 'SMS')} to <b>+91 ${esc(phone.slice(0, 5))} ${esc(phone.slice(5))}</b>. It expires in ${Math.round(sent.expiresInSeconds / 60)} minutes.</div>
+    <div class="info">${sent.demoCode ? 'Code for' : 'Sent by ' + esc(sent.channel || 'SMS') + ' to'} <b>+91 ${esc(phone.slice(0, 5))} ${esc(phone.slice(5))}</b>. It expires in ${Math.round(sent.expiresInSeconds / 60)} minutes.</div>
     ${sent.demoCode ? `<div class="banner warn" style="margin-top:14px"><span class="e">🧪</span><div><b>Demo site:</b> no SMS or WhatsApp is sent here, so here's your code: <b style="letter-spacing:2px">${esc(sent.demoCode)}</b>. <button class="link" id="fill">Fill it</button></div></div>` : ''}
     <form id="f">
       <div class="field"><input name="code" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="••••••" required autofocus></div>
