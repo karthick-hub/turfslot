@@ -73,3 +73,14 @@ spring:
     url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:turfslot}}
     username: ${DB_USER:turfslot}
     password: ${DB_PASSWORD:turfslot}
+
+---
+# Public demo (Render / docker compose): no WhatsApp provider, so show login codes on screen.
+# Set WHATSAPP_PROVIDER=twilio and OTP_DEMO_SHOW_CODE=false for real delivery.
+spring:
+  config:
+    activate:
+      on-profile: demo
+app:
+  otp:
+    demo-show-code: ${OTP_DEMO_SHOW_CODE:true}
