@@ -35,6 +35,15 @@ public class OtpService {
         public NameRequiredException() { super("NAME_REQUIRED"); }
     }
 
+    /** The WhatsApp provider refused or was unreachable. */
+    public static class DeliveryFailedException extends RuntimeException {
+        public DeliveryFailedException() {
+            super("We couldn't send the code to WhatsApp right now. Please try again in a minute.");
+        }
+    }
+
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(OtpService.class);
+
     /** Too many sends: the client should wait. */
     public static class TooSoonException extends RuntimeException {
         private final long retryAfterSeconds;
@@ -98,8 +107,13 @@ public class OtpService {
             return new SendResult(ttl.toSeconds(), resendGap.toSeconds(), code);
         }
         // Sent inside the transaction on purpose: if the provider rejects it, no unusable code is stored.
-        sender.send(phone, "Your TurfSlot login code is " + code + ". It expires in " + ttl.toMinutes()
-                + " minutes. Don't share it with anyone.");
+        try {
+            sender.send(phone, "Your TurfSlot login code is " + code + ". It expires in " + ttl.toMinutes()
+                    + " minutes. Don't share it with anyone.");
+        } catch (RuntimeException e) {
+            log.warn("OTP delivery failed: {}", e.toString());
+            throw new DeliveryFailedException();   // rolls back: no unusable code stays stored
+        }
 
         // Demo mode only (no WhatsApp provider configured): hand the code back so people can try the app.
         String demo = (showCodeInDemo && !sender.delivers()) ? code : null;

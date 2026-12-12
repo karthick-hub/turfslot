@@ -55,6 +55,12 @@ public class OtpController {
                 .body(new ApiError(Instant.now(), 429, "Too Many Requests", ex.getMessage(), req.getRequestURI(), null));
     }
 
+    @ExceptionHandler(OtpService.DeliveryFailedException.class)
+    ResponseEntity<ApiError> deliveryFailed(OtpService.DeliveryFailedException ex, HttpServletRequest req) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(new ApiError(Instant.now(), 502, "Bad Gateway", ex.getMessage(), req.getRequestURI(), null));
+    }
+
     @ExceptionHandler(OtpService.NameRequiredException.class)
     ResponseEntity<ApiError> nameRequired(OtpService.NameRequiredException ex, HttpServletRequest req) {
         // 428: the code was right, but we need one more field (the new user's name)

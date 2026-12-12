@@ -148,4 +148,14 @@ class OtpLoginTest {
 
         verify(sender).send(eq(phone), contains("Game on! Booking #1 is confirmed."));
     }
+
+    @Test
+    void whatsAppDown_friendly502_andNoCodeStored() throws Exception {
+        String phone = newPhone();
+        org.mockito.Mockito.doThrow(new RuntimeException("provider down")).when(sender).send(eq(phone), anyString());
+        postJson("/api/auth/otp/send", "{\"phone\":\"" + phone + "\"}")
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("couldn't send")));
+        assertThat(otps.findFirstByPhoneOrderByCreatedAtDesc(phone)).isEmpty();
+    }
 }
